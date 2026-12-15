@@ -1,6 +1,6 @@
 # VENDETTA escrow (Anchor + MagicBlock Ephemeral Rollups)
 
-Devnet program: `GQZs1UdAi8vFVURBAHmafteLG9SFs4LS3BqwPt7xncih` (upgrade authority `5HjUuaf8KTDnNQdwtLg6eRzfseit8qV8jHtSV3oLtiDJ`)
+Devnet program: `GQZs1UdAi8vFVURBAHmafteLG9SFs4LS3BqwPt7xncih` (upgrade authority `9yb5ZJfnnikTpiKJhFMQbXahCqSKukts9ew7qCpUAi97`)
 
 ## Flow
 | Step | Layer | Instruction | Who |
