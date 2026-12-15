@@ -9,6 +9,10 @@ import { Combat } from './combat.js';
 import { KeyboardController } from './input.js';
 import { Match } from './match.js';
 import { AIController } from './ai.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const P = new URLSearchParams(location.search);
 const ids = [P.get('p1'), P.get('p2')].map((v, i) => (v || ['VIPER', 'HAVOC'][i]).toUpperCase()).map(v => FIGHTERS[v] ? v : 'VIPER');
@@ -42,8 +46,27 @@ const scene = new THREE.Scene();
 const arena = new Arena(arenaId);
 const fighters = [new Fighter(FIGHTERS[ids[0]], 1), new Fighter(FIGHTERS[ids[1]], 2)];
 
+// Bloom: only HDR-bright things (lightning, sparks, flames) glow; the lit arena stays under threshold.
+// ?fx=low turns it off; it also switches itself off if the frame rate stays low.
+let composer = null, bloomPass = null;
+if (P.get('fx') !== 'low') {
+  composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, null));
+  bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), .55, .45, .95);
+  composer.addPass(bloomPass); composer.addPass(new OutputPass());
+}
+let slow = 0;
+function draw(dt) {
+  if (composer) {
+    composer.passes[0].camera = arena.camera; composer.render(dt);
+    slow = dt > 1 / 38 ? slow + dt : Math.max(0, slow - dt * .5);
+    if (slow > 4 && P.get('fx') !== 'high') { composer.dispose(); composer = null; console.info('bloom off: low frame rate'); }
+  } else renderer.render(scene, arena.camera);
+}
+
 function resize() {
   renderer.setSize(innerWidth, innerHeight, false);
+  if (composer) composer.setSize(innerWidth, innerHeight);
   if (arena.camera) { arena.camera.aspect = innerWidth / innerHeight; arena.camera.updateProjectionMatrix(); }
 }
 addEventListener('resize', resize);
@@ -149,7 +172,7 @@ async function boot() {
     if (game.step) game.step(dt, t);
     else for (const f of fighters) f.mixer.update(dt);
     arena.update(dt, t, fighters[0].x, fighters[1].x);
-    renderer.render(scene, arena.camera);
+    draw(dt);
   });
 }
 boot();
