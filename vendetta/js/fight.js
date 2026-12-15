@@ -8,6 +8,7 @@ import { Fighter } from './fighter.js';
 import { Combat } from './combat.js';
 import { KeyboardController } from './input.js';
 import { Match } from './match.js';
+import { AIController } from './ai.js';
 
 const P = new URLSearchParams(location.search);
 const ids = [P.get('p1'), P.get('p2')].map((v, i) => (v || ['VIPER', 'HAVOC'][i]).toUpperCase()).map(v => FIGHTERS[v] ? v : 'VIPER');
@@ -48,6 +49,10 @@ addEventListener('resize', resize);
 export const game = { scene, arena, fighters, mode, stake, ids, renderer, controllers: [], fighting: true };
 const combat = game.combat = new Combat(game);
 game.controllers[0] = new KeyboardController(fighters[0]);
+// P2: the AI. Friend/online opponents will plug in here as a network controller;
+// until that exists those modes also fight the AI (and say so).
+game.controllers[1] = new AIController(fighters[1], fighters[0], combat, P.get('diff') || 'normal');
+if (mode !== 'ai') setTimeout(() => VD.toast('PRACTICE OPPONENT', 'Live opponents are not connected yet — this fight is against the AI.', 'info', 6000), 2500);
 
 let shown = [];
 function syncHUD() {

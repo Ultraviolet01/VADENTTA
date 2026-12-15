@@ -10,6 +10,7 @@ export class Combat {
   constructor(game) {
     this.g = game; this.scene = game.scene; this.arena = game.arena;
     this.fx = []; this.pending = []; this.hitStop = 0;
+    this.threats = [];          // telegraphed attacks AI can react to: {target, x}
     this.onEvent = () => {};   // hook for sound / stats: (type, data)
   }
 
@@ -74,7 +75,9 @@ export class Combat {
       case 'lightning': {
         f.cast(p.cast, p.castSpeed, .6);
         const x = opp.x, ring = this.ring(new THREE.Vector3(x, .03, 0), C.bolt, .9, .75);
+        const threat = { target: opp, x }; this.threats.push(threat);
         this.later(.75, () => {
+          this.threats = this.threats.filter(t => t !== threat);
           this.bolt(x); this.arena.flash(); this.arena.shake(.1, .2);
           if (Math.abs(opp.x - x) < .9 && !opp.invulnerable) this.applyHit(f, opp, p.dmg, { heavy: true, stun: .6, push: .2 });
           else this.float(new THREE.Vector3(x, 1.5, 0), 'DODGED');
@@ -127,7 +130,7 @@ export class Combat {
     return false;
   }
 
-  clear() { this.pending.length = 0; for (const e of this.fx) this.scene.remove(e.obj); this.fx.length = 0; this.hitStop = 0; }
+  clear() { this.threats.length = 0; this.pending.length = 0; for (const e of this.fx) this.scene.remove(e.obj); this.fx.length = 0; this.hitStop = 0; }
 
   // ---------- scheduling ----------
   later(t, fn) { this.pending.push({ t, dur: t, fn }); }
