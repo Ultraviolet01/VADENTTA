@@ -5,6 +5,8 @@ import { onProgress } from './assets.js';
 import { Arena } from './arena.js';
 import { FIGHTERS } from './fighters.js';
 import { Fighter } from './fighter.js';
+import { Combat } from './combat.js';
+import { KeyboardController } from './input.js';
 
 const P = new URLSearchParams(location.search);
 const ids = [P.get('p1'), P.get('p2')].map((v, i) => (v || ['VIPER', 'HAVOC'][i]).toUpperCase()).map(v => FIGHTERS[v] ? v : 'VIPER');
@@ -42,7 +44,35 @@ function resize() {
 }
 addEventListener('resize', resize);
 
-export const game = { scene, arena, fighters, mode, stake, ids, renderer };
+export const game = { scene, arena, fighters, mode, stake, ids, renderer, controllers: [], fighting: true };
+const combat = game.combat = new Combat(game);
+game.controllers[0] = new KeyboardController(fighters[0]);
+
+let shown = [];
+function syncHUD() {
+  fighters.forEach((f, i) => {
+    const hp = Math.round(f.hp);
+    if (shown[i] !== hp) { HUD.health(i + 1, hp); shown[i] = hp; }
+    for (const k of ['q', 'e']) HUD.cooldown(k + (i + 1), f.cd[k] / f.def.powers[k].cd);
+  });
+}
+
+/** One simulation frame. Controllers → powers → fighters → strikes → HUD. */
+game.simulate = (dt) => {
+  const [a, b] = fighters;
+  if (game.fighting) game.controllers.forEach(c => c && c.update(dt));
+  else fighters.forEach(f => f.ctrl = {});
+  fighters.forEach((f, i) => {
+    const c = game.controllers[i];
+    if (f.ctrl.power && combat.cast(f, fighters[1 - i], f.ctrl.power)) c && c.consumed();
+  });
+  const frozen = combat.update(dt, fighters);
+  const ea = a.update(dt, b, arena, frozen), eb = b.update(dt, a, arena, frozen);
+  fighters.forEach((f, i) => { if (f.consumed) { f.consumed = false; game.controllers[i] && game.controllers[i].consumed(); } });
+  combat.strikes(a, b, ea); combat.strikes(b, a, eb);
+  syncHUD();
+};
+game.step = (dt) => game.simulate(dt);
 window.__vd = game;   // debug handle
 
 async function boot() {

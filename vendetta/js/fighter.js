@@ -121,8 +121,8 @@ export class Fighter {
           if (this.action && this.action.time > this.action.getClip().duration * .4) this.action.timeScale = 0;
           break;
         }
-        if (C.dash) { this.startDash(C.right ? 1 : C.left ? -1 : toOpp); break; }
-        if (C.attack && this.startAttack(C.attack)) break;
+        if (C.dash) { this.consumed = true; this.startDash(C.right ? 1 : C.left ? -1 : toOpp); break; }
+        if (C.attack && this.startAttack(C.attack)) { this.consumed = true; break; }
         const dir = (C.right ? 1 : 0) - (C.left ? 1 : 0);
         if (dir) {
           const fwd = dir === toOpp;
@@ -146,8 +146,8 @@ export class Fighter {
         while (a.next < mv.hits.length && tt >= mv.hits[a.next]) {
           a.next++; this.model.updateMatrixWorld(true);
           const p = this.bones[mv.bone].getWorldPosition(new THREE.Vector3());
-          p.x += this.facing * mv.ext;
-          events.push({ mv, point: p });
+          const base = p.clone(); p.x += this.facing * mv.ext;
+          events.push({ mv, point: p, base });   // weapon = segment base → point
         }
         if (tt >= act.getClip().duration * mv.end || !act.isRunning()) this.toIdle();
         break;
