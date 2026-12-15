@@ -113,6 +113,8 @@ game.leave = async (r) => {
     }
   }
   const refunded = chainRes && chainRes.status !== 'DECIDED';
+  if (refunded) q.set('refund', '1');
+  q.set('mode', mode);
   if (r.p1Won) {
     q.set('w', r.winner); q.set('vs', r.loser); q.set('score', r.score);
     q.set('pot', String(mode === 'ai' || refunded ? (refunded ? stake : 0) : +(stake * 2).toFixed(3)));

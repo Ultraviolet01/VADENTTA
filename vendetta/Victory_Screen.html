@@ -16,7 +16,7 @@
 .btn{font:700 18px Rajdhani;letter-spacing:.2em;color:var(--text);background:#1d1813;border:2px solid var(--bronze);padding:13px 30px;cursor:pointer;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
 .btn:hover,.btn.main{border-color:var(--ember);color:var(--ember)}
 .coin{position:fixed;top:-30px;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3b0,var(--gold) 45%,#b07d1a);animation:fall linear forwards}
-@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}</style><link rel="stylesheet" href="vendetta.css"><style>.wallet{top:7.4vh!important;right:3vw!important}h1{margin-top:12vh!important}</style></head><body><div style="position:fixed;top:12vh;left:3vw;z-index:99;font:700 12px Rajdhani,sans-serif;letter-spacing:.2em;color:#14110f;background:#ff5a5a;padding:3px 10px">MOCK · NOT A REAL TRANSACTION</div><div id="desk" style="display:none;position:fixed;inset:0;z-index:999;background:#0b0908;color:#f3e9dc;font:600 18px Rajdhani,sans-serif;letter-spacing:.1em;align-items:center;justify-content:center;text-align:center;padding:30px">BEST PLAYED ON DESKTOP<br><span style="opacity:.6;font-size:14px">Open this link on a laptop or PC with a keyboard</span></div><script>if(innerWidth<760)document.getElementById("desk").style.display="flex"</script><style>@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}</style>
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}</style><link rel="stylesheet" href="vendetta.css"><style>.wallet{top:7.4vh!important;right:3vw!important}h1{margin-top:12vh!important}</style></head><body><div id="desk" style="display:none;position:fixed;inset:0;z-index:999;background:#0b0908;color:#f3e9dc;font:600 18px Rajdhani,sans-serif;letter-spacing:.1em;align-items:center;justify-content:center;text-align:center;padding:30px">BEST PLAYED ON DESKTOP<br><span style="opacity:.6;font-size:14px">Open this link on a laptop or PC with a keyboard</span></div><script>if(innerWidth<760)document.getElementById("desk").style.display="flex"</script><style>@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}</style>
 <div class="hero"><div class="rays"></div><img id="img" src="Portrait_Viper.png"></div>
 <div class="panel"><div class="wins"><span id="perf">UNTOUCHED</span><b id="name">VIPER</b> WINS</div>
 <div class="score" id="score">ROUNDS 2 – 0</div>
@@ -29,9 +29,12 @@ const P=new URLSearchParams(location.search);if(P.get('perfect')!=='1')document.
 const winner=(P.get('w')||'VIPER').toUpperCase(),pot=+(P.get('pot')||0.2);
 document.getElementById('name').textContent=winner;const opp=(P.get('vs')||(winner==='HAVOC'?'VIPER':'HAVOC')).toUpperCase();document.getElementById('score').textContent='ROUNDS '+(P.get('score')||'2 – 0')+' · VS '+opp;
 const nm=winner[0]+winner.slice(1).toLowerCase(),im=document.getElementById('img');im.onerror=()=>{im.onerror=null;im.src='Portrait_'+nm+'.png'};im.src='Victory_'+nm+'.png';
-if(P.get('tx')){document.querySelector('body>div').remove()}
+{const pay=document.querySelector('.pay'),tx=P.get('tx'),md=P.get('mode')||'ai';
+if(md==='ai'||!pot){pay.innerHTML='<div class="l">PRACTICE WIN</div><div class="amt">NO STAKE</div>'}
+else{if(P.get('refund')==='1')pay.querySelector('.l').textContent='STAKE RETURNED TO YOUR WALLET';
+if(!tx)pay.querySelector('.tx').innerHTML='<span>Settlement pending · your stake is safe in escrow</span>'}}
 if(P.get('tx'))document.getElementById('tx').href='https://explorer.solana.com/tx/'+P.get('tx')+'?cluster=devnet';
-let v=0;const a=document.getElementById('amt');setTimeout(()=>{const iv=setInterval(()=>{v=Math.min(pot,v+pot/40);a.textContent='+'+v.toFixed(2)+' SOL';if(v>=pot)clearInterval(iv)},25)},700);
+let v=0;const a=document.getElementById('amt');if(a&&pot)setTimeout(()=>{const iv=setInterval(()=>{v=Math.min(pot,v+pot/40);a.textContent='+'+v.toFixed(2)+' SOL';if(v>=pot)clearInterval(iv)},25)},700);
 (()=>{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
 const cv=document.createElement('canvas');cv.id='confetti';cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40';document.body.appendChild(cv);
 const x=cv.getContext('2d');let W,H,D=Math.min(devicePixelRatio||1,2);const rs=()=>{W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D;x.setTransform(D,0,0,D,0,0)};rs();addEventListener('resize',rs);

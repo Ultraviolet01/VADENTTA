@@ -16,10 +16,13 @@
 <script src="vendetta.js"></script><script>
 const P=new URLSearchParams(location.search),me=(P.get('me')||'VIPER').toUpperCase(),w=(P.get('w')||'HAVOC').toUpperCase(),cap=s=>s[0]+s.slice(1).toLowerCase();
 document.getElementById('img').src='Portrait_'+cap(me)+'.png';document.getElementById('w').textContent=w;document.getElementById('sc').textContent='ROUNDS '+(P.get('score')||'0 – 2');
-const stake=+(P.get('stake')||.1);document.getElementById('amt').textContent=stake?'−'+stake+' SOL':'PRACTICE MATCH';
+const stake=+(P.get('stake')||0);document.getElementById('amt').textContent=stake?'−'+stake+' SOL':'PRACTICE MATCH';
 const TIPS={VIPER:'Use <b>Q · Dust Blind</b> before you rush in. A blinded enemy misses most attacks.',HAVOC:'Keep moving when a blue ring appears under you. <b>Lightning Strike</b> can be dodged.',SIREN:'Stay at spear length. <b>Spear Thrust</b> outranges every other attack.'};
 document.getElementById('tip').innerHTML='TIP · '+(TIPS[me]||'');
-if(!stake)document.querySelector('.loss .l').textContent='NO SOL LOST';
+{const L=document.querySelector('.loss'),n=L.querySelector('div:last-child');
+if(!stake||P.get('mode')==='ai'){L.querySelector('.l').textContent='PRACTICE MATCH';document.getElementById('amt').textContent='NO SOL LOST';n.textContent='Fighting the AI is free.'}
+else if(P.get('refund')==='1'){L.querySelector('.l').textContent='STAKE RETURNED';document.getElementById('amt').textContent='+'+stake+' SOL';n.textContent='The results did not match, so the escrow refunded both players.'}
+else if(P.get('tx'))n.innerHTML='Sent to the winner through the on-chain escrow · <a style="color:#f5c84b" target="_blank" href="https://explorer.solana.com/tx/'+P.get('tx')+'?cluster=devnet">View transaction</a>'}
 document.getElementById('re').onclick=()=>dispatchEvent(new CustomEvent('rematch'));document.getElementById('nw').onclick=()=>VD.go('Character_Select_3D.html');document.getElementById('mn').onclick=()=>VD.go('Title_Screen_3D.html');
 </script><script>/* wiring (fight result): fill stats from the match and make REMATCH replay the same fight */
 (()=>{const P=new URLSearchParams(location.search),st=document.querySelectorAll('.stats b'),v=[P.get('hits'),P.get('combo'),P.get('powers'),P.get('time')&&P.get('time')+'s'];
