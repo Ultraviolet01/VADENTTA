@@ -83,11 +83,35 @@ game.onReady = () => match.start();
 game.step = (dt) => match.step(dt);
 
 /** Leave for Victory / Defeat with the match result (from P1's point of view). */
-game.leave = (r) => {
+game.leave = async (r) => {
   const q = new URLSearchParams({ mode, p1: ids[0], p2: ids[1], stake: String(stake) });
+  // Staked friend duel: settle on-chain before showing the result screen.
+  const room = JSON.parse(sessionStorage.getItem('vd.room') || 'null');
+  let chainRes = null;
+  if (mode === 'friend' && stake > 0 && room) {
+    const { finishMatch } = await import('./settle.js');
+    const chain = await import('./chain.js');
+    const say = t => VD.toast('SETTLING ON-CHAIN', t, 'info', 6000);
+    try {
+      await chain.connect(true).catch(() => chain.connect(false));
+      const iWon = r.p1Won, host = room.role === 'host';
+      const winner = iWon === host ? 1 : 2;                // 1 = host (A), 2 = guest (B)
+      localStorage.setItem('vd.pending', JSON.stringify({ code: room.code, winner }));
+      chainRes = await finishMatch(chain.codeToId(room.code), winner, say);
+      if (chainRes.settleSig) q.set('tx', chainRes.settleSig);
+      if (chainRes.status === 'DISPUTED' || chainRes.status === 'EXPIRED')
+        VD.toast('STAKES REFUNDED', 'The two results did not match, so both stakes were returned.', 'info', 7000);
+      sessionStorage.removeItem('vd.room'); localStorage.removeItem('vd.pending');
+    } catch (e) {
+      console.error(e);
+      VD.toast('SETTLEMENT PENDING', 'Your stake is safe in escrow. Go back to the title screen with your wallet connected to retry settling.', 'err', 9000);
+      return;
+    }
+  }
+  const refunded = chainRes && chainRes.status !== 'DECIDED';
   if (r.p1Won) {
     q.set('w', r.winner); q.set('vs', r.loser); q.set('score', r.score);
-    q.set('pot', String(mode === 'ai' ? 0 : +(stake * 2).toFixed(3)));
+    q.set('pot', String(mode === 'ai' || refunded ? (refunded ? stake : 0) : +(stake * 2).toFixed(3)));
     if (r.perfect) q.set('perfect', '1');
     q.set('hits', r.stats.hits); q.set('combo', r.stats.bestCombo); q.set('powers', r.stats.powers); q.set('time', r.time);
     VD.go('Victory_Screen.html?' + q);

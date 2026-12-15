@@ -19,8 +19,19 @@ async function connectAndShow(silent) {
 // ---------------- Title ----------------
 if (page.startsWith('Title_Screen')) {
   const show = ({ pk, bal }) => window.setWallet && window.setWallet(pk.toString(), +bal.toFixed(3));
-  connectAndShow(true).then(show).catch(() => {});
-  addEventListener('connectWallet', () => connectAndShow(false).then(show).catch(e => VD.error(chain.errKind(e))));
+  // Retry any staked match whose settlement didn't finish (closed tab, network error…).
+  const resume = async () => {
+    const p = JSON.parse(localStorage.getItem('vd.pending') || 'null'); if (!p) return;
+    const { finishMatch } = await import('./settle.js');
+    VD.toast('FINISHING YOUR DUEL', 'Room ' + p.code + ' still has stakes in escrow — settling now.', 'info', 6000);
+    try {
+      const r = await finishMatch(chain.codeToId(p.code), p.winner, t => console.log('[settle]', t));
+      localStorage.removeItem('vd.pending');
+      VD.toast('DUEL SETTLED', r.status === 'DECIDED' ? 'The pot was paid out.' : 'Both stakes were refunded.', 'ok', 6000);
+    } catch (e) { console.error(e); VD.toast('SETTLEMENT PENDING', 'Still waiting on the chain. It will retry next time.', 'err', 6000); }
+  };
+  connectAndShow(true).then(w => { show(w); resume(); }).catch(() => {});
+  addEventListener('connectWallet', () => connectAndShow(false).then(w => { show(w); resume(); }).catch(e => VD.error(chain.errKind(e))));
 }
 
 // ---------------- Room (friend) ----------------
