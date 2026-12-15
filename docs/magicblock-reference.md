@@ -103,3 +103,9 @@ Router does NOT serve getSlot, getBlockHeight, getHealth, getVersion, getProgram
 ## Examples repo
 github.com/magicblock-labs/magicblock-engine-examples: counter, anchor-counter, roll-dice, rewards-delegated-vrf, magic-actions, delegation-actions, spl-tokens, binary-prediction, crank-counter, private-counter, rock-paper-scissor, sealed-auction, session-keys, ephemeral-account-chats, oncurve-delegation. Full game: magicblock-labs/solana-generals.
 AI skill: `npx skills add https://github.com/magicblock-labs/magicblock-dev-skill`.
+
+## Found while building (2026-12-15)
+- Devnet rejects new SBPF v0/v1/v2 deployments ("Detected sbpf_version required by the executable which are not enabled"). Build with Agave 4.0.x `cargo-build-sbf --arch v3` (platform-tools v1.53) and deploy with the 4.x CLI. MagicBlock's own devnet delegation program is v3.
+- Anchor 1.0: `CpiContext::new` takes the program `Pubkey`, not an `AccountInfo`.
+- Local `mb-test-validator` (agave 3.1.9) + `ephemeral-validator` 1.1.1 can't finalize commits ("failed to deserialize VersionedTransaction"); ephemeral-validator also needs RLIMIT_NOFILE 1,000,000.
+- web3.js websocket confirmation doesn't go through HTTP proxies: confirm by polling `getSignatureStatuses`.
