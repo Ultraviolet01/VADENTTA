@@ -1,0 +1,69 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>VENDETTA — Choose Your Fighter</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<style>:root{--c:#c9a15a;--bronze:#a8743a;--ember:#ff8a2a;--text:#f3e9dc}
+*{box-sizing:border-box}body{margin:0;height:100vh;overflow:hidden;color:var(--text);font-family:Rajdhani,sans-serif;background:#0b0908}
+#bg{position:fixed;inset:0;background:radial-gradient(ellipse at 34% 55%,color-mix(in srgb,var(--c) 38%,transparent),transparent 60%),radial-gradient(ellipse at 50% 120%,#2a1a10,#0b0908 70%);transition:background 0.6s}
+canvas{position:fixed;inset:0;pointer-events:none}
+.ghost{position:fixed;left:-6vw;top:50%;transform:translateY(-58%);font-family:Cinzel;font-weight:900;font-size:24vw;line-height:1;letter-spacing:-.02em;color:transparent;-webkit-text-stroke:3px color-mix(in srgb,var(--c) 55%,transparent);white-space:nowrap;opacity:.9;transition:opacity .3s}
+.hero{position:fixed;left:4vw;bottom:5vh;height:82vh;width:46vw;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 0 46px color-mix(in srgb,var(--c) 55%,transparent));transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s}
+.hero.out{opacity:0;transform:translateX(-60px)}
+.floor{position:fixed;left:6vw;bottom:2vh;width:44vw;height:9vh;background:radial-gradient(ellipse,color-mix(in srgb,var(--c) 45%,transparent),transparent 70%);filter:blur(4px)}
+.top{position:fixed;top:4vh;left:0;right:0;text-align:center}.top h1{margin:0;font-family:Cinzel;font-weight:900;letter-spacing:.32em;font-size:clamp(18px,1.6vw,28px);opacity:.85}
+.top .ln{width:220px;height:2px;margin:10px auto 0;background:linear-gradient(90deg,transparent,var(--ember),transparent)}
+.panel{position:fixed;right:6vw;top:50%;transform:translateY(-54%);width:min(36vw,560px)}
+.idx{letter-spacing:.35em;font-weight:700;color:var(--c);font-size:16px}
+.nm{font-family:Cinzel;font-weight:900;font-size:clamp(54px,6.4vw,118px);line-height:.95;letter-spacing:.04em;text-shadow:0 0 40px color-mix(in srgb,var(--c) 45%,transparent);margin:6px 0}
+.role{font-weight:700;letter-spacing:.3em;color:var(--c);font-size:clamp(15px,1.2vw,20px)}
+.bio{font-size:clamp(16px,1.15vw,20px);line-height:1.45;opacity:.82;margin:20px 0 26px;max-width:480px}
+.stats{display:grid;grid-template-columns:90px 1fr;gap:10px 16px;align-items:center;font-weight:700;letter-spacing:.18em;font-size:14px;margin-bottom:28px}
+.sb{height:8px;background:#ffffff14;position:relative;clip-path:polygon(0 0,100% 0,calc(100% - 6px) 100%,0 100%)}.sb i{position:absolute;inset:0;width:0;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 60%,#000),var(--c));transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.pw{display:flex;gap:14px}.p{flex:1;border:1.5px solid color-mix(in srgb,var(--c) 55%,#000);background:linear-gradient(135deg,color-mix(in srgb,var(--c) 18%,transparent),#0b0908cc);padding:14px 16px;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+.p .k{display:inline-block;color:#14110f;background:var(--ember);font-weight:700;padding:1px 8px;margin-right:8px}.p .t{font-weight:700;letter-spacing:.06em;font-size:15px;white-space:nowrap}.p .d{opacity:.7;font-size:15px;margin-top:6px;line-height:1.3}
+.picker{position:fixed;bottom:4.5vh;right:6vw;display:flex;gap:14px;align-items:center}
+.pk{width:96px;height:96px;position:relative;cursor:pointer;background:#14110f center/cover;border:2px solid #5a4126;filter:grayscale(.7) brightness(.6);transition:.25s;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
+.pk:after{content:attr(data-n);position:absolute;left:0;right:0;bottom:0;padding:3px 0;text-align:center;font:700 12px Rajdhani;letter-spacing:.2em;background:linear-gradient(transparent,#0b0908ee)}.pk.on{filter:none;border-color:var(--ember);transform:translateY(-8px);box-shadow:0 0 24px rgba(255,138,42,.5)}
+.go{margin-left:18px;font:700 20px Rajdhani;letter-spacing:.25em;color:#14110f;background:var(--ember);border:0;padding:24px 34px;cursor:pointer;clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);transition:.2s}
+.go:hover{filter:brightness(1.15);box-shadow:0 0 30px rgba(255,138,42,.6)}.go.lk{background:#f5c84b}
+.hint{position:fixed;bottom:2vh;left:0;right:0;text-align:center;font-size:14px;letter-spacing:.18em;opacity:.55}
+#fl{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}</style></head><body>
+<div id="bg"></div><canvas id="cv"></canvas><div class="ghost" id="gh"></div><div class="floor"></div><img class="hero" id="hero">
+<div class="top"><h1>CHOOSE YOUR FIGHTER</h1><div class="ln"></div></div>
+<div class="panel"><div class="idx" id="idx"></div><div class="nm" id="nm"></div><div class="role" id="role"></div><div class="bio" id="bio"></div>
+<div class="stats"><span>SPEED</span><div class="sb"><i id="s0"></i></div><span>POWER</span><div class="sb"><i id="s1"></i></div><span>REACH</span><div class="sb"><i id="s2"></i></div></div>
+<div class="pw" id="pw"></div></div>
+<div class="picker" id="pick"></div>
+<div class="hint">← → CHOOSE &nbsp;·&nbsp; ENTER LOCK IN &nbsp;·&nbsp; ESC BACK &nbsp;·&nbsp; R RANDOM</div><div id="fl"></div>
+<div id="desk" style="display:none;position:fixed;inset:0;z-index:99;background:#0b0908;align-items:center;justify-content:center;text-align:center;font:600 18px Rajdhani;letter-spacing:.1em;padding:30px">BEST PLAYED ON DESKTOP</div>
+<script>
+if(innerWidth<760)document.getElementById('desk').style.display='flex';
+const F=[
+{n:"VIPER",r:"DESERT ASSASSIN",c:"#d9a95a",fx:"sand",s:[95,55,45],bio:"A ghost of the dunes. Strikes fast with twin curved daggers and vanishes before the sand settles.",p:[["Q","DUST BLIND","Blinds the enemy, most attacks miss"],["E","BLADE DASH","Unstoppable lunge through the foe"]]},
+{n:"HAVOC",r:"LIGHTNING BRUTE",c:"#7fb2ff",fx:"spark",s:[40,98,55],bio:"Forged in the storm cliffs. Every punch carries thunder, and every step shakes the ground.",p:[["Q","LIGHTNING STRIKE","Calls a bolt down on the target"],["E","STUN WAVE","Shockwave that freezes nearby foes"]]},
+{n:"SIREN",r:"WATER GUARDIAN",c:"#3fd6e0",fx:"water",s:[70,60,95],bio:"Keeper of the drowned shrine. Holds enemies at spear's length and turns the tide with the sea itself.",p:[["Q","HEALING WAVE","Restores health with a rising tide"],["E","WATER SHIELD","Barrier that absorbs incoming hits"]]}];
+let sel=0,locked=false;const $=i=>document.getElementById(i),pick=$('pick');
+F.forEach((f,i)=>{const d=document.createElement('div');d.className='pk';d.dataset.n=f.n;d.style.borderBottom='4px solid '+f.c;d.style.backgroundImage=`url(Face_${f.n[0]+f.n.slice(1).toLowerCase()}.png)`;d.onclick=()=>show(i);pick.appendChild(d)});
+const go=document.createElement('button');go.className='go';go.textContent='LOCK IN';go.onclick=lock;pick.appendChild(go);
+function show(i){if(locked)return;sel=(i+3)%3;const f=F[sel];document.documentElement.style.setProperty('--c',f.c);
+ const h=$('hero');h.classList.add('out');setTimeout(()=>{h.src=`Hero_${f.n[0]+f.n.slice(1).toLowerCase()}.png`;h.classList.remove('out')},180);
+ $('gh').textContent=f.n;$('idx').textContent='0'+(sel+1)+' / 03';$('nm').textContent=f.n;$('role').textContent=f.r;$('bio').textContent=f.bio;
+ f.s.forEach((v,k)=>{const e=$('s'+k);e.style.width='0';setTimeout(()=>e.style.width=v+'%',60)});
+ $('pw').innerHTML=f.p.map(p=>`<div class="p"><span class="k">${p[0]}</span><span class="t">${p[1]}</span><div class="d">${p[2]}</div></div>`).join('');
+ [...pick.querySelectorAll('.pk')].forEach((e,k)=>e.classList.toggle('on',k===sel))}
+function lock(){if(locked)return;locked=true;go.textContent='LOCKED';go.classList.add('lk');const fl=$('fl');fl.style.transition='none';fl.style.opacity=.55;
+ requestAnimationFrame(()=>{fl.style.transition='opacity .5s';fl.style.opacity=0});dispatchEvent(new CustomEvent('fighterSelected',{detail:F[sel].n}))}
+function back(){locked=false;go.textContent='LOCK IN';go.classList.remove('lk')}
+addEventListener('keydown',e=>{if(e.key==='ArrowRight')show(sel+1);if(e.key==='ArrowLeft')show(sel-1);if(e.key==='Enter')lock();if(e.key==='Escape')back();if(e.key.toLowerCase()==='r')show(Math.random()*3|0)});
+// elemental particles
+const cv=$('cv'),g=cv.getContext('2d');let W,H;const fit=()=>{W=cv.width=innerWidth;H=cv.height=innerHeight};fit();addEventListener('resize',fit);
+const P=Array.from({length:140},()=>({x:Math.random(),y:Math.random(),v:Math.random(),s:Math.random()}));let t=0;
+(function loop(){t+=.016;g.clearRect(0,0,W,H);const f=F[sel],c=f.c;
+ for(const p of P){let x,y,r,a;
+  if(f.fx==='sand'){p.x+=.0016+p.v*.002;p.y+=Math.sin(t+p.s*9)*.0006;if(p.x>1)p.x=0;x=p.x*W;y=p.y*H;r=1+p.s*2.2;a=.25+p.v*.4}
+  else if(f.fx==='spark'){p.y-=.002+p.v*.004;p.x+=Math.sin(t*3+p.s*20)*.0008;if(p.y<0){p.y=1;p.x=Math.random()}x=p.x*W;y=p.y*H;r=.8+p.s*1.6;a=.35+.65*Math.abs(Math.sin(t*6+p.s*30))}
+  else{p.y-=.0008+p.v*.0015;p.x+=Math.sin(t+p.s*7)*.0005;if(p.y<0){p.y=1;p.x=Math.random()}x=p.x*W;y=p.y*H;r=1.5+p.s*3.5;a=.15+p.v*.3}
+  g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=c;g.globalAlpha=a;g.fill()}
+ if(f.fx==='spark'&&Math.random()<.012){g.globalAlpha=.8;g.strokeStyle='#cfe3ff';g.lineWidth=2;g.beginPath();let x=W*(.1+Math.random()*.4),y=0;g.moveTo(x,y);while(y<H*.6){x+=(Math.random()-.5)*60;y+=40;g.lineTo(x,y)}g.stroke()}
+ g.globalAlpha=1;requestAnimationFrame(loop)})();
+show(0);
+</script></body></html>

@@ -1,0 +1,24 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>VENDETTA — Defeat</title><link rel="stylesheet" href="vendetta.css"></head><body data-ember="#d33a2c">
+<style>html,body{background:radial-gradient(ellipse at 35% 55%,#3a0c08,#050404 70%)}
+.wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;gap:4vw;z-index:5}
+.hero{height:74vh;filter:grayscale(.85) brightness(.55) drop-shadow(0 0 30px #d33a2c55);transform:rotate(-4deg) translateY(4vh);animation:fall 1s cubic-bezier(.3,0,.3,1) both}@keyframes fall{from{opacity:0;transform:rotate(0) translateY(-2vh)}}
+.t{font-family:Cinzel;font-weight:900;font-size:clamp(52px,6.5vw,118px);line-height:.95;letter-spacing:.05em;color:#f3e9dc;text-shadow:0 0 34px #d33a2caa;animation:sh .5s .2s both}@keyframes sh{0%{opacity:0;transform:translateX(-8px)}30%{transform:translateX(8px)}60%{transform:translateX(-4px)}100%{opacity:1;transform:none}}
+.t span{display:block;font-size:.34em;color:#ff6a5a;letter-spacing:.3em}
+.sc{letter-spacing:.2em;font-weight:600;opacity:.8;margin:16px 0 26px}
+.loss{padding:20px 24px;border-color:#7a2a22;max-width:520px}.loss .l{letter-spacing:.22em;font-size:15px;opacity:.75}.loss .a{font-family:Cinzel;font-weight:900;font-size:50px;color:#ff6a5a}
+.tip{margin-top:18px;font-size:16px;opacity:.8;max-width:500px;line-height:1.4}.tip b{color:var(--gold)}
+.btns{display:flex;gap:14px;margin-top:26px}</style>
+<div class="wrap"><img class="hero" id="img"><div>
+<div class="t"><span>DEFEATED BY</span><b id="w">HAVOC</b></div><div class="sc" id="sc">ROUNDS 0 – 2</div>
+<div class="loss vd-panel vd-cut"><div class="l">STAKE LOST</div><div class="a" id="amt">−0.1 SOL</div><div style="font-size:15px;opacity:.75">Sent to the winner through the on-chain escrow.</div></div>
+<div class="tip" id="tip"></div>
+<div class="btns"><button class="vd-btn main" id="re">REMATCH</button><button class="vd-btn" id="nw">NEW FIGHTER</button><button class="vd-btn" id="mn">MENU</button></div></div></div>
+<script src="vendetta.js"></script><script>
+const P=new URLSearchParams(location.search),me=(P.get('me')||'VIPER').toUpperCase(),w=(P.get('w')||'HAVOC').toUpperCase(),cap=s=>s[0]+s.slice(1).toLowerCase();
+document.getElementById('img').src='Portrait_'+cap(me)+'.png';document.getElementById('w').textContent=w;document.getElementById('sc').textContent='ROUNDS '+(P.get('score')||'0 – 2');
+const stake=+(P.get('stake')||.1);document.getElementById('amt').textContent=stake?'−'+stake+' SOL':'PRACTICE MATCH';
+const TIPS={VIPER:'Use <b>Q · Dust Blind</b> before you rush in. A blinded enemy misses most attacks.',HAVOC:'Keep moving when a blue ring appears under you. <b>Lightning Strike</b> can be dodged.',SIREN:'Stay at spear length. <b>Spear Thrust</b> outranges every other attack.'};
+document.getElementById('tip').innerHTML='TIP · '+(TIPS[me]||'');
+if(!stake)document.querySelector('.loss .l').textContent='NO SOL LOST';
+document.getElementById('re').onclick=()=>dispatchEvent(new CustomEvent('rematch'));document.getElementById('nw').onclick=()=>VD.go('Character_Select_3D.html');document.getElementById('mn').onclick=()=>VD.go('Title_Screen_3D.html');
+</script></body></html>

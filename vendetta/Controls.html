@@ -1,0 +1,14 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>VENDETTA — How to Play</title><link rel="stylesheet" href="vendetta.css"></head><body data-ember="#ff8a2a">
+<style>.wrap{position:fixed;top:13vh;left:0;right:0;z-index:5}.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:2vw;width:min(90vw,1300px);margin:5vh auto 0}
+.col{padding:26px 28px}.col h2{margin:0 0 16px;font-family:Cinzel;font-weight:900;font-size:24px;letter-spacing:.1em;color:var(--gold)}
+.row{display:flex;align-items:center;gap:14px;margin:10px 0;font-size:17px}.k{min-width:44px;height:40px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;background:#0b0908;border:1.5px solid var(--bronze);border-bottom-width:4px;border-radius:4px}
+.k.e{border-color:var(--ember);color:var(--ember)}.col p{opacity:.78;line-height:1.45;font-size:16px;margin:8px 0}</style>
+<button class="vd-back" onclick="VD.go('Title_Screen_3D.html')">ESC · BACK</button>
+<div class="wrap"><h1 class="vd-h1">HOW TO PLAY</h1><div class="vd-sub">LEARN IT IN 30 SECONDS</div>
+<div class="grid">
+ <div class="col vd-panel vd-cut"><h2>MOVE</h2><div class="row"><span class="k">A</span><span class="k">D</span>Walk back / forward</div><div class="row"><span class="k">SPACE</span>Dash roll (dodges attacks)</div><div class="row"><span class="k">L</span>Hold to block</div></div>
+ <div class="col vd-panel vd-cut"><h2>ATTACK</h2><div class="row"><span class="k">J</span>Light attack</div><div class="row"><span class="k">U</span>Combo</div><div class="row"><span class="k">I</span>Thrust / cross</div><div class="row"><span class="k">K</span>Kick</div><div class="row"><span class="k">O</span>Heavy attack</div></div>
+ <div class="col vd-panel vd-cut"><h2>POWERS</h2><div class="row"><span class="k e">Q</span>First power</div><div class="row"><span class="k e">E</span>Second power</div><p>Powers recharge after use. Watch the ring around each icon in the corners of the fight screen.</p></div>
+ <div class="col vd-panel vd-cut" style="grid-column:span 3"><h2>STAKES</h2><p><b>1.</b> Both players lock the same stake in an on-chain escrow. <b>2.</b> Every move is recorded live on a MagicBlock Ephemeral Rollup. <b>3.</b> Win two rounds and the escrow pays the whole pot to you. If a match is abandoned, both stakes are refunded. Fighting the AI is always free.</p></div>
+</div></div>
+<script src="vendetta.js"></script><script>addEventListener('keydown',e=>{if(e.key==='Escape')VD.go('Title_Screen_3D.html')})</script></body></html>

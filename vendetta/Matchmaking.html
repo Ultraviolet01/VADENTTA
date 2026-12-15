@@ -1,0 +1,22 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>VENDETTA — Find a Match</title><link rel="stylesheet" href="vendetta.css"></head><body data-ember="#3fd6e0">
+<style>.c{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:5}
+.radar{width:min(42vh,380px);aspect-ratio:1;border-radius:50%;position:relative;border:2px solid #3fd6e055;background:radial-gradient(circle,#3fd6e018,transparent 70%);margin:4vh 0}
+.radar:before,.radar:after{content:"";position:absolute;inset:18%;border-radius:50%;border:1.5px solid #3fd6e033}.radar:after{inset:36%}
+.sweep{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#3fd6e066,transparent 22%);animation:sw 2.2s linear infinite}@keyframes sw{to{transform:rotate(360deg)}}
+.me{position:absolute;inset:38%;border-radius:50%;background:#14110f url(Face_Viper.png) center/cover;border:2px solid var(--ember);box-shadow:0 0 20px rgba(255,138,42,.5)}
+.blip{position:absolute;width:10px;height:10px;border-radius:50%;background:#3fd6e0;box-shadow:0 0 12px #3fd6e0;animation:bl 2.2s infinite}@keyframes bl{0%,100%{opacity:0}40%{opacity:1}}
+.t{font-family:Cinzel;font-weight:900;font-size:clamp(26px,2.6vw,42px);letter-spacing:.14em}.s{letter-spacing:.25em;opacity:.7;margin-top:10px;font-weight:600}
+.meta{display:flex;gap:40px;margin:24px 0 28px;letter-spacing:.18em;font-weight:700;font-size:14px;opacity:.85}.meta b{display:block;font-family:Cinzel;font-size:28px;color:#3fd6e0;letter-spacing:.05em}</style>
+<button class="vd-back" onclick="VD.go('Mode_Select.html')">ESC · BACK</button>
+<div class="c"><div class="t" id="t">SEARCHING FOR AN OPPONENT</div><div class="s" id="s">MATCHING YOUR STAKE LEVEL</div>
+<div class="radar"><div class="sweep"></div><div class="me"></div><div class="blip" style="left:22%;top:30%"></div><div class="blip" style="left:70%;top:62%;animation-delay:.8s"></div><div class="blip" style="left:58%;top:18%;animation-delay:1.4s"></div></div>
+<div class="meta"><div><b id="time">0:00</b>SEARCHING</div><div><b>0.1 SOL</b>STAKE</div><div><b id="on">—</b>FIGHTERS ONLINE</div></div>
+<button class="vd-btn" id="cancel">CANCEL SEARCH</button></div>
+<script src="vendetta.js"></script><script>
+let s=0;const tm=setInterval(()=>{s++;document.getElementById('time').textContent=(s/60|0)+':'+String(s%60).padStart(2,'0')},1000);
+dispatchEvent(new CustomEvent('matchSearchStart',{detail:{stake:.1}}));
+document.getElementById('cancel').onclick=()=>{dispatchEvent(new CustomEvent('matchSearchCancel'));VD.go('Mode_Select.html')};
+window.setOnline=n=>document.getElementById('on').textContent=n;
+window.matchFound=name=>{clearInterval(tm);document.getElementById('t').textContent='OPPONENT FOUND';document.getElementById('s').textContent=(name||'A CHALLENGER')+' ACCEPTS · CHOOSE YOUR FIGHTER';VD.toast('MATCH FOUND',(name||'A challenger')+' is ready.','ok');setTimeout(()=>VD.go('Character_Select_3D.html?mode=online'),1400)};
+addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('cancel').click()});
+</script></body></html>

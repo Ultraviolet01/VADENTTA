@@ -1,0 +1,42 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>VENDETTA — Stake</title><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<style>:root{--panel:#14110f;--bronze:#a8743a;--ember:#ff8a2a;--gold:#f5c84b;--text:#f3e9dc;--red:#d33a2c}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;color:var(--text);font-family:Rajdhani,sans-serif;overflow:hidden}
+.cut{clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),calc(100% - 14px) 100%,14px 100%,0 calc(100% - 14px),0 14px)}
+.btn{font-family:Rajdhani;font-weight:700;letter-spacing:.2em;font-size:20px;color:var(--text);background:#1d1813;border:2px solid var(--bronze);padding:14px 38px;cursor:pointer;transition:.2s}
+.btn:hover{border-color:var(--ember);color:var(--ember);box-shadow:0 0 22px rgba(255,138,42,.35)}</style>
+<style>body{background:radial-gradient(ellipse at 50% 40%,#3a2416,#0b0908 72%);display:flex;flex-direction:column;align-items:center}
+h1{font-family:Cinzel;font-weight:900;font-size:clamp(30px,3.6vw,58px);letter-spacing:.12em;margin:5vh 0 0;text-shadow:0 0 26px rgba(255,138,42,.4)}
+.dev{margin-top:10px;font-weight:700;letter-spacing:.25em;font-size:13px;color:#14110f;background:#6fd18b;padding:3px 12px}
+.arena{display:flex;align-items:center;gap:4vw;margin-top:4vh}
+.f{width:clamp(200px,18vw,340px);height:clamp(300px,27vw,500px);position:relative;overflow:hidden;background:linear-gradient(to bottom,color-mix(in srgb,var(--c) 70%,transparent),#14110f 90%)}
+.f img{position:absolute;left:50%;bottom:-22%;height:150%;transform:translateX(-50%)}.f.r img{transform:translateX(-50%) scaleX(-1)}
+.f .lab{position:absolute;bottom:0;left:0;right:0;text-align:center;padding:12px;background:linear-gradient(transparent,#14110f)}
+.f .n{font-family:Cinzel;font-weight:900;font-size:clamp(22px,2vw,36px);letter-spacing:.12em}.f .w{white-space:nowrap;font-size:15px;letter-spacing:.15em;opacity:.7}
+.mid{display:flex;flex-direction:column;align-items:center;gap:18px;min-width:280px}
+.vs{font-family:Cinzel;font-weight:900;font-size:64px;color:var(--ember);text-shadow:0 0 30px rgba(255,138,42,.6)}
+.amt{display:flex;gap:8px}.amt button{font:700 17px Rajdhani;letter-spacing:.08em;background:#1d1813;color:var(--text);border:1.5px solid #5a4126;padding:9px 14px;cursor:pointer}
+.amt button.on{border-color:var(--gold);color:var(--gold);box-shadow:0 0 14px rgba(245,200,75,.3)}
+.pot{text-align:center}.pot .big{font-family:Cinzel;font-weight:900;font-size:46px;color:var(--gold);text-shadow:0 0 22px rgba(245,200,75,.45)}
+.pot .s{letter-spacing:.2em;font-size:16px;opacity:.75}
+.st{font-weight:600;letter-spacing:.12em;font-size:15px;min-height:22px}.st.ok{color:#6fd18b}
+.esc{max-width:300px;text-align:center;font-size:15px;opacity:.7;line-height:1.35}.wallet{position:fixed;top:20px;right:24px;font-weight:700;letter-spacing:.12em;border:1.5px solid var(--bronze);padding:8px 16px;background:#14110fcc}</style><link rel="stylesheet" href="vendetta.css"><style>.wallet{top:7.4vh!important;right:3vw!important}h1{margin-top:12vh!important}</style></head><body><div style="position:fixed;top:12vh;left:3vw;z-index:99;font:700 12px Rajdhani,sans-serif;letter-spacing:.2em;color:#14110f;background:#ff5a5a;padding:3px 10px">MOCK · NOT A REAL TRANSACTION</div><div id="desk" style="display:none;position:fixed;inset:0;z-index:999;background:#0b0908;color:#f3e9dc;font:600 18px Rajdhani,sans-serif;letter-spacing:.1em;align-items:center;justify-content:center;text-align:center;padding:30px">BEST PLAYED ON DESKTOP<br><span style="opacity:.6;font-size:14px">Open this link on a laptop or PC with a keyboard</span></div><script>if(innerWidth<760)document.getElementById("desk").style.display="flex"</script><style>@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}</style>
+<div class="wallet" id="wallet">CONNECT WALLET</div>
+<h1>LOCK YOUR STAKE</h1><div class="dev">DEVNET · TEST SOL</div>
+<div class="arena">
+ <div class="f cut" style="--c:#c9a15a"><img src="Portrait_Viper.png"><div class="lab"><div class="n" id="p1n">VIPER</div><div class="w">YOU · 7xKp…3fQa</div></div></div>
+ <div class="mid"><div class="vs">VS</div>
+  <div class="amt" id="amt"><button>0.05</button><button class="on">0.1</button><button>0.25</button><button>0.5</button></div>
+  <div class="pot"><div class="s">EACH PLAYER STAKES</div><div class="big" id="each">0.1 SOL</div><div class="s" id="win">WINNER TAKES 0.2 SOL</div></div>
+  <button class="btn cut" id="lock">LOCK STAKE</button><div class="st" id="st">Waiting for both players…</div><div class="esc">Stakes are held in an on-chain escrow. If the match does not finish, both stakes are refunded automatically.</div></div>
+ <div class="f r cut" style="--c:#88bbff"><img src="Portrait_Havoc.png"><div class="lab"><div class="n">HAVOC</div><div class="w">OPPONENT · 9mQe…Lr2D</div></div></div>
+</div>
+<script>
+let v=.1;const st=document.getElementById('st');
+document.querySelectorAll('#amt button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#amt button').forEach(x=>x.classList.remove('on'));b.classList.add('on');v=+b.textContent;
+ document.getElementById('each').textContent=v+' SOL';document.getElementById('win').textContent='WINNER TAKES '+(+(v*2).toFixed(2))+' SOL'});
+window.stakeError=k=>{VD.error(k);st.className='st';st.textContent='Not locked. Try again.';document.getElementById('lock').textContent='LOCK STAKE'};
+window.stakeLocked=()=>{st.className='st ok';st.textContent='✓ Stake locked · entering arena';document.getElementById('lock').textContent='LOCKED';VD.toast('STAKE LOCKED','Your SOL is in escrow until the duel ends.','ok')};
+document.getElementById('lock').onclick=()=>{st.className='st';st.textContent='Signing stake transaction…';
+ window.dispatchEvent(new CustomEvent('stakeRequested',{detail:{amount:v}}));
+ setTimeout(()=>{st.className='st ok';st.textContent='✓ Stake locked · opponent ready · entering arena';document.getElementById('lock').textContent='LOCKED'},1200)};
+</script><script src="vendetta.js"></script></body></html>

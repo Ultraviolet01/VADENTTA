@@ -1,0 +1,27 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>VENDETTA — Challenge a Friend</title><link rel="stylesheet" href="vendetta.css"></head><body data-ember="#7fb2ff">
+<style>.wrap{position:fixed;top:13vh;left:0;right:0;z-index:5}.cols{display:flex;gap:3vw;justify-content:center;margin-top:5vh}
+.box{width:min(40vw,520px);padding:34px 36px 36px;position:relative}.box h2{margin:0 0 6px;font-family:Cinzel;font-weight:900;font-size:30px;letter-spacing:.08em}.box p{opacity:.75;font-size:17px;line-height:1.4;margin:0 0 22px}
+.code{display:flex;gap:10px;margin:8px 0 18px}.code span{flex:1;height:78px;display:flex;align-items:center;justify-content:center;font-family:Cinzel;font-weight:900;font-size:40px;color:var(--gold);background:#0b0908;border:1.5px solid #5a4126}
+.inp{display:flex;gap:10px;margin-bottom:18px}.inp input{flex:1;min-width:0;height:78px;text-align:center;font-family:Cinzel;font-weight:900;font-size:40px;color:var(--text);background:#0b0908;border:1.5px solid #5a4126;text-transform:uppercase;outline:none}.inp input:focus{border-color:var(--ember);box-shadow:0 0 16px rgba(255,138,42,.4)}
+.st{margin-top:16px;letter-spacing:.14em;font-weight:600;font-size:15px;display:flex;align-items:center;gap:10px}.dot{width:10px;height:10px;border-radius:50%;background:var(--gold);animation:p 1s infinite}@keyframes p{50%{opacity:.2}}
+.or{align-self:center;font-family:Cinzel;font-weight:900;font-size:22px;opacity:.5}</style>
+<button class="vd-back" onclick="VD.go('Mode_Select.html')">ESC · BACK</button>
+<div class="wrap"><h1 class="vd-h1">CHALLENGE A FRIEND</h1><div class="vd-sub">PRIVATE DUEL · WINNER TAKES THE POT</div>
+<div class="cols">
+ <div class="box vd-panel vd-cut"><h2>CREATE ROOM</h2><p>Share this code with your friend. The duel starts when they join.</p>
+  <div class="code" id="code"></div><button class="vd-btn main" id="copy">COPY CODE</button>
+  <div class="st"><span class="dot"></span><span id="wait">WAITING FOR OPPONENT…</span></div></div>
+ <div class="or">OR</div>
+ <div class="box vd-panel vd-cut"><h2>JOIN ROOM</h2><p>Enter the 5-letter code your friend sent you.</p>
+  <div class="inp"><input id="join" maxlength="5" placeholder="•••••" autocomplete="off"></div><button class="vd-btn" id="jbtn">JOIN DUEL</button></div>
+</div></div>
+<div class="vd-hint">ROOM CODES EXPIRE AFTER 10 MINUTES</div>
+<script src="vendetta.js"></script><script>
+const C='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';const code=Array.from({length:5},()=>C[Math.random()*C.length|0]).join('');
+document.getElementById('code').innerHTML=[...code].map(c=>`<span>${c}</span>`).join('');
+document.getElementById('copy').onclick=()=>{navigator.clipboard?.writeText(code);VD.toast('CODE COPIED',code+' is on your clipboard. Send it to your friend.','ok')};
+dispatchEvent(new CustomEvent('roomCreated',{detail:code}));
+document.getElementById('jbtn').onclick=()=>{const v=document.getElementById('join').value.toUpperCase();if(v.length<5)return VD.toast('CODE TOO SHORT','Room codes are 5 characters.','err');dispatchEvent(new CustomEvent('roomJoin',{detail:v}));VD.toast('JOINING '+v,'Connecting to your friend…')};
+window.opponentJoined=name=>{document.getElementById('wait').textContent=(name||'OPPONENT')+' JOINED · CHOOSE YOUR FIGHTER';setTimeout(()=>VD.go('Character_Select_3D.html?mode=friend'),1200)};
+addEventListener('keydown',e=>{if(e.key==='Escape')VD.go('Mode_Select.html')});
+</script></body></html>

@@ -1,0 +1,54 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>VENDETTA — Choose Your Path</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<style>:root{--bronze:#a8743a;--ember:#ff8a2a;--gold:#f5c84b;--text:#f3e9dc}*{box-sizing:border-box}
+body{margin:0;height:100vh;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#2a1a10,#050404 70%);color:var(--text);font-family:Rajdhani,sans-serif;animation:fi .5s both}@keyframes fi{from{opacity:0}}
+canvas{position:fixed;inset:0;pointer-events:none}
+.bars:before,.bars:after{content:"";position:fixed;left:0;right:0;height:4.5vh;background:#000;z-index:3}.bars:before{top:0}.bars:after{bottom:0}
+.brand{position:fixed;top:7.6vh;left:3vw;font-family:Cinzel;font-weight:900;font-size:22px;letter-spacing:.12em;background:linear-gradient(#fff4e0,#f5c84b 50%,#a8743a);-webkit-background-clip:text;color:transparent}
+.back{position:fixed;top:7.4vh;right:3vw;font-weight:700;letter-spacing:.2em;font-size:15px;opacity:.75;cursor:pointer}
+h1{position:fixed;top:12vh;left:0;right:0;text-align:center;margin:0;font-family:Cinzel;font-weight:900;font-size:clamp(30px,3.4vw,58px);letter-spacing:.14em;text-shadow:0 0 30px rgba(255,138,42,.4)}
+.sub{position:fixed;top:calc(12vh + clamp(30px,3.4vw,58px) + 14px);left:0;right:0;text-align:center;letter-spacing:.35em;font-weight:600;color:var(--bronze);font-size:15px}
+.cards{position:fixed;top:27vh;bottom:15vh;left:50%;transform:translateX(-50%);display:flex;gap:2.4vw;width:min(92vw,1500px)}
+.card{--c:#e0a85a;flex:1;position:relative;overflow:hidden;cursor:pointer;background:#0d0a08;clip-path:polygon(22px 0,100% 0,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%,0 22px);transition:flex .45s cubic-bezier(.2,.8,.2,1),transform .3s;filter:saturate(.7) brightness(.7);animation:up .7s both}
+.card:nth-child(1){animation-delay:.1s}.card:nth-child(2){animation-delay:.22s}.card:nth-child(3){animation-delay:.34s}@keyframes up{from{opacity:0;transform:translateY(50px)}}
+.card .bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 85%,color-mix(in srgb,var(--c) 55%,transparent),transparent 65%),linear-gradient(180deg,#0d0a08,color-mix(in srgb,var(--c) 18%,#0d0a08))}
+.card img{position:absolute;left:50%;bottom:-2%;height:92%;transform:translateX(-50%) scale(.96);filter:drop-shadow(0 0 30px color-mix(in srgb,var(--c) 60%,transparent));transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.card .frame{position:absolute;inset:0;border:2px solid color-mix(in srgb,var(--c) 45%,#3a2a1a);clip-path:inherit;pointer-events:none;transition:.3s}
+.card .shade{position:absolute;inset:0;background:linear-gradient(transparent 38%,#050404e6 62%,#050404 90%)}
+.card .txt{position:absolute;left:0;right:0;bottom:0;padding:26px 28px}
+.card .num{font-weight:700;letter-spacing:.35em;color:var(--c);font-size:14px}
+.card .t{font-family:Cinzel;font-weight:900;font-size:clamp(26px,2.4vw,44px);letter-spacing:.06em;line-height:1.05;margin:6px 0 8px}
+.card .d{font-size:clamp(15px,1.05vw,18px);opacity:.8;line-height:1.35;max-width:420px}
+.card .tag{display:inline-block;white-space:nowrap;margin-top:14px;font-weight:700;letter-spacing:.12em;font-size:12px;padding:4px 12px;border:1.5px solid var(--c);color:var(--c)}
+.card .tag.free{background:#6fd18b;border-color:#6fd18b;color:#0b0908}
+.card.on{flex:1.45;filter:none;transform:translateY(-6px)}.card.on img{transform:translateX(-50%) scale(1.04)}
+.card.on .frame{border-color:var(--ember);box-shadow:inset 0 0 40px rgba(255,138,42,.35)}
+.card.on:after{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,transparent,var(--ember),transparent)}
+.hint{position:fixed;bottom:7vh;left:0;right:0;text-align:center;font-size:14px;letter-spacing:.2em;opacity:.55}
+.lock{position:fixed;bottom:6vh;left:3vw;font-size:14px;letter-spacing:.12em;opacity:.7;max-width:340px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}</style></head><body>
+<canvas id="cv"></canvas><div class="bars"></div><div class="brand">VENDETTA</div><div class="back" id="back">ESC · BACK</div>
+<h1>CHOOSE YOUR PATH</h1><div class="sub">HOW WILL YOU SETTLE THIS?</div>
+<div class="cards" id="cards">
+ <div class="card" data-m="ai" style="--c:#e0a85a"><div class="bg"></div><img src="Hero_Viper.png"><div class="shade"></div><div class="frame"></div>
+  <div class="txt"><div class="num">01 · SOLO</div><div class="t">FIGHT THE AI</div><div class="d">Sharpen your moves against a computer opponent. No wallet, no stake.</div><span class="tag free">FREE PRACTICE</span></div></div>
+ <div class="card" data-m="friend" style="--c:#7fb2ff"><div class="bg"></div><img src="Hero_Havoc.png"><div class="shade"></div><div class="frame"></div>
+  <div class="txt"><div class="num">02 · PRIVATE DUEL</div><div class="t">CHALLENGE A FRIEND</div><div class="d">Create a room, share the code, and both lock a stake. Winner takes the pot.</div><span class="tag">STAKE SOL · ROOM CODE</span></div></div>
+ <div class="card" data-m="online" style="--c:#3fd6e0"><div class="bg"></div><img src="Hero_Siren.png"><div class="shade"></div><div class="frame"></div>
+  <div class="txt"><div class="num">03 · RANKED</div><div class="t">FIND A MATCH</div><div class="d">Get paired with a fighter online at your stake level. Every move lands on-chain.</div><span class="tag">STAKE SOL · MATCHMAKING</span></div></div>
+</div>
+<div class="hint">← → CHOOSE &nbsp;·&nbsp; ENTER SELECT &nbsp;·&nbsp; ESC BACK</div>
+<div class="lock" id="lock" style="display:none"></div>
+<div id="desk" style="display:none;position:fixed;inset:0;z-index:99;background:#050404;align-items:center;justify-content:center;text-align:center;font:600 18px Rajdhani;letter-spacing:.1em;padding:30px">BEST PLAYED ON DESKTOP</div>
+<script>
+if(innerWidth<760)document.getElementById('desk').style.display='flex';
+const C=[...document.querySelectorAll('.card')];let i=0;const on=k=>{i=(k+3)%3;C.forEach((c,j)=>c.classList.toggle('on',j===i))};on(0);
+const pick=k=>{const m=C[k].dataset.m;dispatchEvent(new CustomEvent('modeSelected',{detail:m}));document.body.style.transition='opacity .45s';document.body.style.opacity=0;setTimeout(()=>location.href=m==='friend'?'Room_Screen.html':m==='online'?'Matchmaking.html':'Character_Select_3D.html?mode=ai',450)};
+C.forEach((c,j)=>{c.onmouseenter=()=>on(j);c.onclick=()=>pick(j)});
+const back=()=>{location.href='Title_Screen_3D.html'};document.getElementById('back').onclick=back;
+addEventListener('keydown',e=>{if(e.key==='ArrowRight')on(i+1);if(e.key==='ArrowLeft')on(i-1);if(e.key==='Enter')pick(i);if(e.key==='Escape')back()});
+const cv=document.getElementById('cv'),g=cv.getContext('2d');let W,H;const fit=()=>{W=cv.width=innerWidth;H=cv.height=innerHeight};fit();addEventListener('resize',fit);
+const E=Array.from({length:80},()=>({x:Math.random(),y:Math.random(),v:.4+Math.random(),s:Math.random()}));let t=0;
+(function L(){t+=.016;g.clearRect(0,0,W,H);for(const p of E){p.y-=.001*p.v;p.x+=Math.sin(t+p.s*9)*.0005;if(p.y<0){p.y=1;p.x=Math.random()}
+ g.globalAlpha=.2+.5*Math.abs(Math.sin(t*2+p.s*20));g.fillStyle='#ff8a2a';g.beginPath();g.arc(p.x*W,p.y*H,1+p.s*1.8,0,7);g.fill()}g.globalAlpha=1;requestAnimationFrame(L)})();
+</script></body></html>
