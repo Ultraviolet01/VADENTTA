@@ -170,7 +170,8 @@ async function boot() {
   // Capture mode (sessionStorage vd.capture=1): no real-time loop; a recorder calls __frame()
   // once per video frame, so the game advances exactly 1/30 s per frame and nothing skips.
   if (sessionStorage.getItem('vd.capture') === '1') {
-    if (sessionStorage.getItem('vd.captureP1') === 'ai') game.controllers[0] = new AIController(fighters[0], fighters[1], combat, 'normal');
+    const cp = sessionStorage.getItem('vd.captureP1');
+    if (cp) game.controllers[0] = new AIController(fighters[0], fighters[1], combat, cp === 'ai' ? 'normal' : cp);
     window.__frame = (render = true) => {
       const dt = 1 / 30; t += dt;
       if (game.step) game.step(dt, t); else for (const f of fighters) f.mixer.update(dt);
