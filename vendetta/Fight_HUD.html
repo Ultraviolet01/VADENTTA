@@ -4,7 +4,8 @@
 .cut{clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),calc(100% - 14px) 100%,14px 100%,0 calc(100% - 14px),0 14px)}
 .btn{font-family:Rajdhani;font-weight:700;letter-spacing:.2em;font-size:20px;color:var(--text);background:#1d1813;border:2px solid var(--bronze);padding:14px 38px;cursor:pointer;transition:.2s}
 .btn:hover{border-color:var(--ember);color:var(--ember);box-shadow:0 0 22px rgba(255,138,42,.35)}</style>
-<style>body{background:url(arena_preview.png) center/cover,#1a120c}
+<style>body{background:#1a120c}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0}.top,.pot,.er,.pw,.combo,.call{z-index:2}
 .top{position:fixed;top:18px;left:24px;right:24px;display:flex;align-items:flex-start;gap:20px}
 .side{flex:1;display:flex;gap:12px;align-items:center}.side.r{flex-direction:row-reverse}
 .port{width:74px;height:74px;background:#14110f;border:2px solid var(--bronze);overflow:hidden;position:relative;flex:none}
@@ -29,6 +30,7 @@
 .call.show{opacity:1;transform:scale(1)}.call small{display:block;font-family:Rajdhani;font-size:.3em;color:var(--gold);letter-spacing:.25em}</style><style>/* layout fix: clear the vendetta.js cinema bars (4.5vh) and hide the brand mark on the HUD */
 .top{top:calc(4.5vh + 12px)}.pot{top:calc(4.5vh + 96px)}.combo{top:calc(4.5vh + 140px)}
 .pw{bottom:calc(4.5vh + 12px)}.er{bottom:calc(4.5vh + 16px);white-space:nowrap}.vd-brand{display:none!important}</style></head><body><div id="desk" style="display:none;position:fixed;inset:0;z-index:999;background:#0b0908;color:#f3e9dc;font:600 18px Rajdhani,sans-serif;letter-spacing:.1em;align-items:center;justify-content:center;text-align:center;padding:30px">BEST PLAYED ON DESKTOP<br><span style="opacity:.6;font-size:14px">Open this link on a laptop or PC with a keyboard</span></div><script>if(innerWidth<760)document.getElementById("desk").style.display="flex"</script><style>@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}</style>
+<canvas id="game"></canvas>
 <div class="top">
  <div class="side"><div class="port" style="background:#14110f url(Portrait_Viper.png) 58% 13%/330% auto no-repeat"></div><div class="col"><div class="bar"><div class="lag" id="l1"></div><div class="hp" id="h1"></div></div><div class="nm">VIPER</div>
   <div class="wins" id="w1"><b></b><b></b></div><div class="pw"><div class="ic" id="q1">Q<i></i></div><div class="ic" id="e1">E<i></i></div></div></div></div>
@@ -59,11 +61,6 @@ function headCrop(el,src,flip){const im=new Image();im.onload=()=>{const c=docum
  el.style.backgroundPosition=`${-(hx-sz/2)*s}px ${-(top-sz*.12)*s}px`;if(flip)el.style.transform='scaleX(-1)'};im.src=src}
 const ports=document.querySelectorAll('.port');ports[0].style.cssText='background:#14110f url(Face_Viper.png) center/cover';ports[1].style.cssText='background:#14110f url(Face_Havoc.png) center/cover;transform:scaleX(-1)';
 
-// demo
-let lp=0;const li=setInterval(()=>{lp=Math.min(1,lp+.12);HUD.loading(lp);if(lp>=1)clearInterval(li)},120);
-HUD.health(1,100);HUD.health(2,100);['q1','e1','q2','e2'].forEach(i=>HUD.cooldown(i,0));
-VD&&VD.brand?VD.brand('ROUND 1','FIGHT',1200):HUD.call('ROUND 1','FIGHT');let hp=100,t=60,cd=0;
-setInterval(()=>{hp=Math.max(18,hp-11);HUD.health(2,hp);cd=1;HUD.cooldown('q1',cd)},1600);
-setInterval(()=>{cd=Math.max(0,cd-.05);HUD.cooldown('q1',cd)},100);
-setInterval(()=>{t=Math.max(0,t-1);HUD.timer(t)},1000);HUD.wins(1,1);HUD.health(1,72);let cn=0;setInterval(()=>{cn=cn>=7?0:cn+1;HUD.combo(1,cn)},500);
-</script><link rel="stylesheet" href="vendetta.css"><script src="vendetta.js"></script></body></html>
+</script><link rel="stylesheet" href="vendetta.css"><script src="vendetta.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module" src="js/fight.js"></script></body></html>
