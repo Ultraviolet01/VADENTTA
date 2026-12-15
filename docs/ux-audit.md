@@ -1,9 +1,13 @@
-# VENDETTA — UI/UX audit (2026-12-15)
+# VENDETTA — UI/UX audit, v2 (2026-12-15)
 
-Method: every screen rendered in Chromium at 1280×720 from the current branch (plus 800×600 for the HUD),
-compared against the screen conventions of current fighting games (Street Fighter 6, Tekken 8,
-Guilty Gear Strive, Mortal Kombat 1, Brawlhalla). Comparisons come from design knowledge of those games;
-their screens were not captured side by side in this session (no image access to them from here).
+Method: every VENDETTA screen rendered in Chromium at 1280×720 (HUD also at 800×600), compared side by side
+with **official 1920×1080 Steam store screenshots** pulled from the Steam API: Street Fighter 6 (10),
+Tekken 8 (10), Guilty Gear Strive (24), Mortal Kombat 1 (16), Granblue Fantasy Versus: Rising (8),
+Fatal Fury: City of the Wolves (10). Each fight-screen claim cites the shot it comes from.
+Caveat: store shots are mostly marketing; only SF6 #09, Tekken 8 #00/#01/#05, GG Strive #00–#16 and
+GBVS:R #01/#04/#05 show the real in-fight HUD. MK1 and Fatal Fury shots have the HUD stripped, so no
+HUD claims are made from them. No store shot shows a character-select or results screen, so the flow
+findings below stay design-judgement, not evidence.
 
 Severity: **P0** = wrong or misleading (money / trust), fix before judging. **P1** = clear usability or
 quality problem. **P2** = polish.
@@ -19,19 +23,26 @@ quality problem. **P2** = polish.
 | 5 | Room | "The duel starts when they join", "WAITING FOR OPPONENT…", "Room codes expire after 10 minutes" — none of these are true in the on-chain room flow. | "Share the code, pick your fighter, lock your stake. Your friend joins with the code." Remove the expiry line (or implement it). |
 | 6 | Stake | "If the match does not finish, both stakes are refunded automatically." Not automatic, and leaving now forfeits. | "Win: take the pot. Leave mid-fight: you forfeit. Nobody reports in 30 min: both refunded." Show the **number of signatures** to expect (4). |
 
-## P1 — fight screen (the screen players stare at 95% of the time)
+## P1 — fight screen, compared with real HUDs
 
-| # | Problem | What top games do | Fix |
+Measured on VENDETTA `Fight_HUD` (1280×720) vs the reference shots at 1920×1080, as % of screen width.
+
+| # | VENDETTA now | Evidence from real games | Fix |
 |---|---|---|---|
-| 7 | Power cooldowns sit in the bottom corners, far from the eye line. | SF6 Drive gauge, Tekken Heat, GG Tension all live **directly under the health bar**. | Move the Q/E cooldown pills under each health bar (same component, new position). |
-| 8 | Q/E icons are just letters; you can't tell *which* power is ready. | Every meter has a distinct icon + color + "ready" pulse. | Icon per power (sand, dagger, bolt, ring, wave, bubble) in the fighter's effect color; keep the key letter as a small badge. |
-| 9 | No sound at all. | Sound is half of hit feedback. | Hit/block/whiff/KO/round bell first (list exists in ASSET_HANDOFF). |
-| 10 | No pause, no in-fight move list, no way to quit. | ESC → pause: Resume / Move list / Controls / Quit (forfeit warning if staked). | Add a pause overlay; in staked mode "Quit = forfeit" confirmation. |
-| 11 | Braziers render as black funnels with white blown-out flames. | — | Lower flame emissive, light the bowls (lighting fix, not a UI change). |
-| 12 | Hit sparks are small vs. the hit-stop; blocked hits read the same as clean hits from a distance. | Clean hit = large warm burst + screen shake; block = small blue flash + "push" sound. | Bigger hit sparks on heavies, distinct block flash, "COUNTER"/"BLOCK" micro-callouts. |
-| 13 | Rounds-won diamonds are tiny and far from the timer. | SF6/Tekken put round markers next to the timer. | Enlarge round pips and move them beside the timer. |
-| 14 | Round timer shows "∞" in untimed modes — reads as a glitch. | Untimed modes hide the clock entirely. | Hide the timer block when untimed; keep "ROUND n". |
+| F1 | Health bars are ~32% wide each, thin, with a big gap around the timer. | Tekken 8 #00: each bar ~36–45% wide, ending right at the timer. GG Strive #00 and GBVS:R #01: bars run from the portrait to the timer emblem. | Widen the bars to meet the timer block (~42% each) and make them thicker. |
+| F2 | Both bars are the same flat gold, so P1 and P2 read the same. | SF6 #09: P1 pink, P2 blue, used on the bar, gauge and super meter. Tekken 8 #00: red vs blue sub-bar. | Give each side its own accent on the bar edge, the name plate and the power slots. Keep the gold fill if it's part of the brand. |
+| F3 | No damage trail; HP just drops. | Tekken 8 #00 (right bar): the recoverable chunk stays a lighter colour. GBVS:R #01: a red trail behind the green bar. | Add a red "ghost" bar that drains about 0.4 s after a hit. |
+| F4 | Q/E powers are dark squares with a letter, in the bottom corners. | GBVS:R #01/#04: a row of skill icons **directly under the health bar**, each with its input arrow, greyed while cooling down. GG Strive #00: Burst sits under the bar. | Move Q/E under each health bar, give each power an icon in its effect colour with a radial cooldown fill, and keep Q/E as a small badge. |
+| F5 | Round pips (small hollow diamonds) sit under the names, far from the timer. | Tekken 8 #00: three round dots sit just above each bar, next to the timer. SF6 #09: round markers by the timer. GG Strive #00: hearts above the timer emblem. | Move bigger pips beside the timer. |
+| F6 | Timer "44" plus "ROUND 1" floats with no frame. | GG Strive #00: framed emblem labelled ROUND TIME. GBVS:R #01: framed diamond. Tekken 8 #00: large numerals overlapping both bars. | Put the timer and round number in a small framed plate (sandstone/bronze to fit the arena). |
+| F7 | ∞ in untimed modes. (v1 said hide it; **retracted**.) | GBVS:R #01 shows a large ∞ in the timer slot in a real mode. | Keep ∞; just give it the same frame as #12. |
+| F8 | Combo counter, if shown, is off to the side. | GBVS:R #01: the hit count "13" sits by the **defender's** bar. GG Strive #09/#13: big "COUNTER" / "TWO" callouts on the attacker's side. | Anchor the combo count under the bar of the player being hit. |
+| F9 | Letterbox black bars top and bottom at 16:9 (s6 capture). | No reference shot has letterboxing; the HUD sits over the scene. | Fit the canvas to the full viewport and keep the HUD safe area inside it. |
+| F10 | Lightning power is a flat white ribbon; hits have small sparks. | Every in-fight shot (SF6 #09, T8 #05, GG Strive #01–#07) layers its effects: a bright core, coloured glow, particles and a screen tint. | Add an additive glow + bloom pass on power effects, plus bigger heavy-hit sparks and a distinct blue block flash. |
+| F11 | No sound, no pause or quit, braziers blown out. | (Not visible in screenshots; kept from v1 as judgement.) | Add sound, an ESC pause with "Quit = forfeit" when staked, and fix the flame emissive. |
 
+What already matches the references: corner portraits with the names (all four HUD games do this), a big
+centred timer, and the scene left clear in the middle third.
 ## P1 — flow & input
 
 | # | Problem | Fix |
@@ -62,6 +73,6 @@ quality problem. **P2** = polish.
 
 ## Suggested order
 1. P0 copy/state fixes (#1–6) — small, high trust impact.
-2. HUD meters under bars + icons + pause (#7, #8, #10, #13, #14).
-3. Sound (#9) and gamepad / hold-back block (#15, #16).
+2. HUD to reference standard: F1–F5 layout/colour/trail/powers/pips, F9 full-bleed canvas, then F10 effects.
+3. Sound + pause (F11) and gamepad / hold-back block (#15, #16).
 4. Character select + Controls layout (#18, #19), then P2.
