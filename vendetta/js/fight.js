@@ -27,6 +27,8 @@ if (mode === 'ai' || !stake) { pot.style.display = 'none'; er.style.display = 'n
 else pot.textContent = `POT · ${+(stake * 2).toFixed(3)} SOL`;
 
 HUD.loading(0);
+const GLYPH = { dustBlind: '◌', bladeDash: '➶', lightning: 'ϟ', stunWave: '◎', heal: '✚', shield: '⬡' };
+ids.forEach((id, i) => HUD.powers && HUD.powers(i + 1, ['q', 'e'].map(k => [k, FIGHTERS[id].powers[k].name, GLYPH[FIGHTERS[id].powers[k].id] || '✦'])));
 HUD.health(1, 100); HUD.health(2, 100); ['q1', 'e1', 'q2', 'e2'].forEach(i => HUD.cooldown(i, 0));
 onProgress(f => HUD.loading(Math.min(.99, f)));
 

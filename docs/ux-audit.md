@@ -25,6 +25,8 @@ quality problem. **P2** = polish.
 
 ## P1 — fight screen, compared with real HUDs
 
+_Applied 2026-12-15: F1–F5, F7, F8 (∞ framed), F9. Open: F6 combo anchor, F10 effects, F11 sound/pause._
+
 Measured on VENDETTA `Fight_HUD` (1280×720) vs the reference shots at 1920×1080, as % of screen width.
 
 | # | VENDETTA now | Evidence from real games | Fix |

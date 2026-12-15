@@ -29,10 +29,27 @@
 .call{position:fixed;top:38%;width:100%;text-align:center;font-family:Cinzel;font-weight:900;font-size:clamp(50px,7vw,110px);letter-spacing:.1em;color:var(--text);text-shadow:0 0 30px var(--ember);opacity:0;transition:opacity .2s,transform .2s;transform:scale(1.3)}
 .call.show{opacity:1;transform:scale(1)}.call small{display:block;font-family:Rajdhani;font-size:.3em;color:var(--gold);letter-spacing:.25em}</style><style>/* layout fix: clear the vendetta.js cinema bars (4.5vh) and hide the brand mark on the HUD */
 .top{top:calc(4.5vh + 12px)}.pot{top:calc(4.5vh + 96px)}.combo{top:calc(4.5vh + 140px)}
-.pw{bottom:calc(4.5vh + 12px)}.er{bottom:calc(4.5vh + 16px);white-space:nowrap}.vd-brand{display:none!important}</style></head><body><div id="desk" style="display:none;position:fixed;inset:0;z-index:999;background:#0b0908;color:#f3e9dc;font:600 18px Rajdhani,sans-serif;letter-spacing:.1em;align-items:center;justify-content:center;text-align:center;padding:30px">BEST PLAYED ON DESKTOP<br><span style="opacity:.6;font-size:14px">Open this link on a laptop or PC with a keyboard</span></div><script>if(innerWidth<760)document.getElementById("desk").style.display="flex"</script><style>@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}</style>
+.pw{bottom:calc(4.5vh + 12px)}.er{bottom:calc(4.5vh + 16px);white-space:nowrap}.vd-brand{display:none!important}</style><style>/* HUD v2 (audit F1–F5, F9): full-bleed, wider framed bars, side colours, damage trail, powers under bars, pips by timer */
+.vd-bars:before,.vd-bars:after{display:none!important}
+.top{top:14px;left:16px;right:16px;gap:0;align-items:flex-start}.pot{top:118px}.combo{top:150px}.er{bottom:16px}
+.side.l{--acc:#ff6a3d}.side.r{--acc:#4aa8ff}
+.bar{height:34px;border-color:#c08a48;box-shadow:0 0 0 2px #000,inset 0 0 0 2px var(--acc),0 4px 14px #000c}
+.side.l .bar{border-left:8px solid var(--acc)}.side.r .bar{border-right:8px solid var(--acc)}
+.lag{background:linear-gradient(#ff5a4a,#a01a12);transition:width .45s .4s}
+.nm{font-size:20px;margin-top:4px;text-shadow:0 2px 6px #000}.side.l .nm{border-bottom:2px solid var(--acc);display:inline-block}.side.r .nm{border-bottom:2px solid var(--acc);display:inline-block}
+.port{width:84px;height:84px;border-color:var(--acc)}
+.col .pw{position:static;margin-top:6px;gap:8px}.r .col .pw{justify-content:flex-end}
+.ic{width:54px;height:46px;font:700 10px/1.05 Rajdhani,sans-serif!important;letter-spacing:.04em;text-align:center;color:var(--text);border-color:#5a4126;flex-direction:column;padding:3px}
+.ic .k{position:absolute;top:1px;left:3px;font-size:10px;color:var(--gold)}.ic .g{font-size:20px;line-height:1;color:var(--acc)}
+.ic.ready{border-color:var(--acc);box-shadow:0 0 12px var(--acc)}
+.timer{width:132px;margin:0 6px;padding:6px 0 8px;background:linear-gradient(#2a1d12,#14110f);border:2px solid #c08a48;box-shadow:0 0 0 2px #000,0 6px 16px #000c;clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%,0 12px)}
+.timer .t{font-size:44px;color:var(--gold)}.timer .rd{font-size:12px}
+.tw{display:flex;justify-content:space-between;padding:0 12px;margin-top:4px}.tw .wins{margin:0;gap:7px}.tw .wins b{width:13px;height:13px}
+#w1 b.on{background:#ff6a3d;border-color:#ff6a3d}#w2 b.on{background:#4aa8ff;border-color:#4aa8ff}
+</style></head><body><div id="desk" style="display:none;position:fixed;inset:0;z-index:999;background:#0b0908;color:#f3e9dc;font:600 18px Rajdhani,sans-serif;letter-spacing:.1em;align-items:center;justify-content:center;text-align:center;padding:30px">BEST PLAYED ON DESKTOP<br><span style="opacity:.6;font-size:14px">Open this link on a laptop or PC with a keyboard</span></div><script>if(innerWidth<760)document.getElementById("desk").style.display="flex"</script><style>@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}</style>
 <canvas id="game"></canvas>
 <div class="top">
- <div class="side"><div class="port" style="background:#14110f url(Portrait_Viper.png) 58% 13%/330% auto no-repeat"></div><div class="col"><div class="bar"><div class="lag" id="l1"></div><div class="hp" id="h1"></div></div><div class="nm">VIPER</div>
+ <div class="side l"><div class="port" style="background:#14110f url(Portrait_Viper.png) 58% 13%/330% auto no-repeat"></div><div class="col"><div class="bar"><div class="lag" id="l1"></div><div class="hp" id="h1"></div></div><div class="nm">VIPER</div>
   <div class="wins" id="w1"><b></b><b></b></div><div class="pw"><div class="ic" id="q1">Q<i></i></div><div class="ic" id="e1">E<i></i></div></div></div></div>
  <div class="timer"><div class="t" id="tm">60</div><div class="rd" id="rd">ROUND 1</div></div>
  <div class="side r"><div class="port" style="background:#14110f url(Portrait_Havoc.png) 52% 12%/330% auto no-repeat;transform:scaleX(-1)"></div><div class="col"><div class="bar"><div class="lag" id="l2"></div><div class="hp" id="h2"></div></div><div class="nm">HAVOC</div>
@@ -59,6 +76,10 @@ function headCrop(el,src,flip){const im=new Image();im.onload=()=>{const c=docum
  const hx=xs.length?xs[xs.length>>1]:im.width/2,sz=im.height*.2,s=el.clientWidth/sz;
  el.style.background=`#14110f url(${src}) no-repeat`;el.style.backgroundSize=`${im.width*s}px ${im.height*s}px`;
  el.style.backgroundPosition=`${-(hx-sz/2)*s}px ${-(top-sz*.12)*s}px`;if(flip)el.style.transform='scaleX(-1)'};im.src=src}
+
+// HUD v2: round pips beside the timer, power icons with names
+(()=>{const tw=document.createElement('div');tw.className='tw';tw.append($('w1'),$('w2'));document.querySelector('.timer').append(tw)})();
+HUD.powers=(p,list)=>list.forEach(([k,name,glyph])=>{const e=$(k+p);e.title=name;e.innerHTML='<span class="k">'+k.toUpperCase()+'</span><span class="g">'+glyph+'</span>'+name.split(' ')[0]+'<i></i>'});
 const ports=document.querySelectorAll('.port');ports[0].style.cssText='background:#14110f url(Face_Viper.png) center/cover';ports[1].style.cssText='background:#14110f url(Face_Havoc.png) center/cover;transform:scaleX(-1)';
 
 </script><link rel="stylesheet" href="vendetta.css"><script src="vendetta.js"></script>
