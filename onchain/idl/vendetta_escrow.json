@@ -1,5 +1,5 @@
 {
-  "address": "GQZs1UdAi8vFVURBAHmafteLG9SFs4LS3BqwPt7xncih",
+  "address": "9YBq4y5hFYWLPG3vJXuLYkDbdAo5ziomfF7w36sd18F7",
   "metadata": {
     "name": "vendetta_escrow",
     "version": "0.1.0",
@@ -72,6 +72,63 @@
               }
             ]
           }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "claim_forfeit",
+      "docs": [
+        "Ephemeral Rollup: one player reported and the other stayed silent past",
+        "FORFEIT_WINDOW (left mid-fight). The single report decides the match. Anyone may call."
+      ],
+      "discriminator": [
+        42,
+        69,
+        137,
+        86,
+        190,
+        158,
+        173,
+        17
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "game",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  116,
+                  99,
+                  104
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "game.match_id",
+                "account": "Match"
+              }
+            ]
+          }
+        },
+        {
+          "name": "magic_program",
+          "address": "Magic11111111111111111111111111111111111111"
+        },
+        {
+          "name": "magic_context",
+          "writable": true,
+          "address": "MagicContext1111111111111111111111111111111"
         }
       ],
       "args": []
@@ -202,38 +259,38 @@
             "program": {
               "kind": "const",
               "value": [
-                228,
-                232,
-                209,
-                230,
-                136,
-                237,
-                94,
-                27,
-                89,
-                103,
-                162,
-                51,
-                150,
-                28,
-                96,
-                239,
-                195,
-                213,
-                148,
-                231,
-                44,
-                211,
-                43,
-                92,
-                197,
-                28,
-                45,
+                126,
                 218,
-                125,
-                87,
-                66,
-                86
+                190,
+                159,
+                43,
+                186,
+                176,
+                121,
+                247,
+                74,
+                211,
+                192,
+                143,
+                0,
+                234,
+                100,
+                188,
+                74,
+                104,
+                38,
+                155,
+                210,
+                22,
+                190,
+                72,
+                234,
+                22,
+                16,
+                233,
+                93,
+                60,
+                238
               ]
             }
           }
@@ -333,7 +390,7 @@
         },
         {
           "name": "owner_program",
-          "address": "GQZs1UdAi8vFVURBAHmafteLG9SFs4LS3BqwPt7xncih"
+          "address": "9YBq4y5hFYWLPG3vJXuLYkDbdAo5ziomfF7w36sd18F7"
         },
         {
           "name": "delegation_program",
@@ -807,13 +864,23 @@
       "code": 6007,
       "name": "VaultShort",
       "msg": "Vault balance too low"
+    },
+    {
+      "code": 6008,
+      "name": "NoReport",
+      "msg": "Nobody has reported yet"
+    },
+    {
+      "code": 6009,
+      "name": "UseForfeit",
+      "msg": "One player reported: use claim_forfeit"
     }
   ],
   "types": [
     {
       "name": "Match",
       "docs": [
-        "Delegated to the ER during the fight. 8 + 98 bytes (well under the 10,240 B commit cap)."
+        "Delegated to the ER during the fight. 8 + 106 bytes (well under the 10,240 B commit cap)."
       ],
       "type": {
         "kind": "struct",
@@ -865,6 +932,10 @@
           {
             "name": "vault_bump",
             "type": "u8"
+          },
+          {
+            "name": "first_report_at",
+            "type": "i64"
           }
         ]
       }

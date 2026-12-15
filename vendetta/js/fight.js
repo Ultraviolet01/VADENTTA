@@ -91,7 +91,11 @@ game.leave = async (r) => {
   if (mode === 'friend' && stake > 0 && room) {
     const { finishMatch } = await import('./settle.js');
     const chain = await import('./chain.js');
-    const say = t => VD.toast('SETTLING ON-CHAIN', t, 'info', 6000);
+    let lastSay = '';
+    const say = t => {                                     // one toast per step, not per countdown tick
+      const key = t.replace(/\d+s\b/g, ''); if (key === lastSay) return; lastSay = key;
+      VD.toast('SETTLING ON-CHAIN', t, 'info', 6000);
+    };
     try {
       await chain.connect(true).catch(() => chain.connect(false));
       const iWon = r.p1Won, host = room.role === 'host';

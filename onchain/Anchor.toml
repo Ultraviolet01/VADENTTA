@@ -7,10 +7,10 @@ resolution = true
 skip-lint = false
 
 [programs.devnet]
-vendetta_escrow = "GQZs1UdAi8vFVURBAHmafteLG9SFs4LS3BqwPt7xncih"
+vendetta_escrow = "9YBq4y5hFYWLPG3vJXuLYkDbdAo5ziomfF7w36sd18F7"
 
 [programs.localnet]
-vendetta_escrow = "GQZs1UdAi8vFVURBAHmafteLG9SFs4LS3BqwPt7xncih"
+vendetta_escrow = "9YBq4y5hFYWLPG3vJXuLYkDbdAo5ziomfF7w36sd18F7"
 
 [provider]
 cluster = "devnet"

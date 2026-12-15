@@ -52,9 +52,19 @@ export async function finishMatch(id, winner, status = () => {}) {
       if (!m || !m.delegated) break;                      // committed back to Solana
       const e2 = await chain.fetchMatch(id, chain.er).catch(() => null);
       if (e2) last = e2;
-      if (e2 && e2.statusName === 'LOCKED' && Date.now() / 1000 > e2.deadline) {
-        status('Opponent never confirmed — expiring the match for a refund…');
-        await chain.expireMatch(id).catch(() => {});
+      const now = Date.now() / 1000;
+      if (e2 && e2.statusName === 'LOCKED') {
+        const reports = (e2.reportA ? 1 : 0) + (e2.reportB ? 1 : 0);
+        if (reports === 1 && now > e2.firstReportAt + chain.FORFEIT_WINDOW + 2) {
+          status('Your opponent left the fight — claiming the forfeit…');
+          await chain.claimForfeit(id).catch(() => {});
+        } else if (reports === 0 && now > e2.deadline) {
+          status('Nobody reported — expiring the match for a refund…');
+          await chain.expireMatch(id).catch(() => {});
+        } else if (reports === 1) {
+          const left = Math.max(0, Math.ceil(e2.firstReportAt + chain.FORFEIT_WINDOW - now));
+          status(`Waiting for your opponent to confirm… if they left, you win by forfeit in ${left}s`);
+        }
       }
       if (Date.now() - t0 > 15 * 60e3) throw new Error('Timed out waiting for the opponent');
       await sleep(2000);

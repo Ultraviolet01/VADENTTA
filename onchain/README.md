@@ -1,6 +1,8 @@
 # VENDETTA escrow (Anchor + MagicBlock Ephemeral Rollups)
 
-Devnet program: `GQZs1UdAi8vFVURBAHmafteLG9SFs4LS3BqwPt7xncih` (upgrade authority `9yb5ZJfnnikTpiKJhFMQbXahCqSKukts9ew7qCpUAi97`)
+Devnet program: `9YBq4y5hFYWLPG3vJXuLYkDbdAo5ziomfF7w36sd18F7` (v2, with forfeits; upgrade authority = deploy wallet `5HjUuaf8KTDnNQdwtLg6eRzfseit8qV8jHtSV3oLtiDJ`)
+
+Old v1 program (no forfeits, retired): `GQZs1UdAi8vFVURBAHmafteLG9SFs4LS3BqwPt7xncih` (authority `9yb5ZJfnnikTpiKJhFMQbXahCqSKukts9ew7qCpUAi97`)
 
 ## Flow
 | Step | Layer | Instruction | Who |
@@ -10,12 +12,14 @@ Devnet program: `GQZs1UdAi8vFVURBAHmafteLG9SFs4LS3BqwPt7xncih` (upgrade authorit
 | 2b | Solana | `cancel_match` — refund A while still Open | player A |
 | 3 | Solana | `delegate_match(match_id)` + ER validator as remaining account | either |
 | 4 | ER (0 fee) | `report_result(winner 1/2)` — second report commits + undelegates | each player |
-| 4b | ER | `expire_match` — after 30 min fight window, refund path | either player |
+| 4b | ER | `claim_forfeit` — one player reported, the other silent > 3 min (left mid-fight): the single report decides, the leaver loses their stake | anyone |
+| 4c | ER | `expire_match` — nobody reported within the 30 min fight window: refund both | either player |
 | 5 | Solana | `settle` — pot to winner, or refund both (Disputed/Expired) | anyone |
 
 The vault never leaves Solana; only the 106-byte match record is delegated.
 Trust model: the fight runs client-side, so the result is the two players' agreement;
 a lying player can only force a refund, never take the pot.
+Leaving is penalised: if you go silent after your opponent reports, you forfeit your stake.
 
 ## Build (important: devnet only accepts SBPF v3 for new deploys)
 The Solana 3.1.9 toolchain builds SBPF v0 by default, which devnet now rejects with

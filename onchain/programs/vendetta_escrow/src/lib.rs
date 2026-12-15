@@ -5,21 +5,23 @@
 //!
 //! Trust model (MVP): the fight runs in the clients, so the winner is decided by the two
 //! players' reports. Matching reports pay the winner; mismatched reports refund both.
-//! A player who never reports can be timed out: after `deadline` the other player can
-//! force a refund (no one is paid out by default).
+//! Leaving costs your stake: once one player has reported, the other has FORFEIT_WINDOW
+//! to report too; after that anyone can `claim_forfeit` and the single report decides the
+//! match. If nobody reports at all, `expire_match` refunds both after FIGHT_WINDOW.
 use anchor_lang::prelude::*;
 use ephemeral_rollups_sdk::anchor::{commit, delegate, ephemeral};
 use ephemeral_rollups_sdk::cpi::DelegateConfig;
 use ephemeral_rollups_sdk::ephem::MagicIntentBundleBuilder;
 
-declare_id!("GQZs1UdAi8vFVURBAHmafteLG9SFs4LS3BqwPt7xncih");
+declare_id!("9YBq4y5hFYWLPG3vJXuLYkDbdAo5ziomfF7w36sd18F7");
 
 pub const MATCH_SEED: &[u8] = b"match";
 pub const VAULT_SEED: &[u8] = b"vault";
 pub const MIN_STAKE: u64 = 10_000_000; // 0.01 SOL
 pub const MAX_STAKE: u64 = 5_000_000_000; // 5 SOL
 pub const JOIN_WINDOW: i64 = 60 * 30; // A can cancel if nobody joins within 30 min
-pub const FIGHT_WINDOW: i64 = 60 * 30; // after this, an unreported match can be refunded
+pub const FIGHT_WINDOW: i64 = 60 * 30; // after this, a match nobody reported can be refunded
+pub const FORFEIT_WINDOW: i64 = 60 * 3; // after the first report, the silent player has this long
 
 #[ephemeral]
 #[program]
@@ -43,6 +45,7 @@ pub mod vendetta_escrow {
         m.deadline = now + JOIN_WINDOW;
         m.bump = ctx.bumps.game;
         m.vault_bump = ctx.bumps.vault;
+        m.first_report_at = 0;
         pay_in(&ctx.accounts.player, &ctx.accounts.vault, &ctx.accounts.system_program, stake)?;
         emit!(MatchEvent { match_id, kind: 0 });
         Ok(())
@@ -109,6 +112,9 @@ pub mod vendetta_escrow {
             } else {
                 return err!(VdError::NotAPlayer);
             }
+            if m.first_report_at == 0 {
+                m.first_report_at = Clock::get()?.unix_timestamp;
+            }
             finished = m.report_a != 0 && m.report_b != 0;
             if finished {
                 if m.report_a == m.report_b {
@@ -141,8 +147,37 @@ pub mod vendetta_escrow {
             require!(m.status == Status::Locked as u8, VdError::BadStatus);
             let k = ctx.accounts.payer.key();
             require!(k == m.player_a || k == m.player_b, VdError::NotAPlayer);
+            require!(m.report_a == 0 && m.report_b == 0, VdError::UseForfeit);
             require!(Clock::get()?.unix_timestamp > m.deadline, VdError::TooEarly);
             m.status = Status::Expired as u8;
+        }
+        ctx.accounts.game.exit(&crate::ID)?;
+        MagicIntentBundleBuilder::new(
+            ctx.accounts.payer.to_account_info(),
+            ctx.accounts.magic_context.to_account_info(),
+            ctx.accounts.magic_program.to_account_info(),
+        )
+        .commit_and_undelegate(&[ctx.accounts.game.to_account_info()])
+        .build_and_invoke()?;
+        Ok(())
+    }
+
+    /// Ephemeral Rollup: one player reported and the other stayed silent past
+    /// FORFEIT_WINDOW (left mid-fight). The single report decides the match. Anyone may call.
+    pub fn claim_forfeit(ctx: Context<ReportResult>) -> Result<()> {
+        {
+            let m = &mut ctx.accounts.game;
+            require!(m.status == Status::Locked as u8, VdError::BadStatus);
+            let only = match (m.report_a, m.report_b) {
+                (0, 0) => return err!(VdError::NoReport),
+                (a, 0) => a,
+                (0, b) => b,
+                _ => return err!(VdError::BadStatus),
+            };
+            require!(Clock::get()?.unix_timestamp > m.first_report_at + FORFEIT_WINDOW, VdError::TooEarly);
+            m.winner = only;
+            m.status = Status::Decided as u8;
+            emit!(MatchEvent { match_id: m.match_id, kind: 5 });
         }
         ctx.accounts.game.exit(&crate::ID)?;
         MagicIntentBundleBuilder::new(
@@ -196,7 +231,7 @@ fn pay_out<'info>(vault: &Account<'info, Vault>, to: &AccountInfo<'info>, amount
 #[repr(u8)]
 pub enum Status { Open = 0, Locked = 1, Decided = 2, Disputed = 3, Expired = 4 }
 
-/// Delegated to the ER during the fight. 8 + 98 bytes (well under the 10,240 B commit cap).
+/// Delegated to the ER during the fight. 8 + 106 bytes (well under the 10,240 B commit cap).
 #[account]
 #[derive(InitSpace)]
 pub struct Match {
@@ -212,6 +247,7 @@ pub struct Match {
     pub deadline: i64,
     pub bump: u8,
     pub vault_bump: u8,
+    pub first_report_at: i64,
 }
 
 /// Holds both stakes on Solana. Never delegated, so payouts never depend on the ER.
@@ -298,4 +334,6 @@ pub enum VdError {
     #[msg("You already reported")] AlreadyReported,
     #[msg("The fight window has not ended yet")] TooEarly,
     #[msg("Vault balance too low")] VaultShort,
+    #[msg("Nobody has reported yet")] NoReport,
+    #[msg("One player reported: use claim_forfeit")] UseForfeit,
 }

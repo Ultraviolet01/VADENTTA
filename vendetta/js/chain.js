@@ -9,7 +9,7 @@ export const CFG = {
   base: 'https://api.devnet.solana.com',
   er: 'https://devnet-eu.magicblock.app',
   validator: new PublicKey('MEUGGrYPxKk17hCr7wpT6s8dtNokZj5U2L57vjYMS8e'),
-  program: new PublicKey('GQZs1UdAi8vFVURBAHmafteLG9SFs4LS3BqwPt7xncih'),
+  program: new PublicKey('9YBq4y5hFYWLPG3vJXuLYkDbdAo5ziomfF7w36sd18F7'),
   delegation: new PublicKey('DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh'),
   magicProgram: new PublicKey('Magic11111111111111111111111111111111111111'),
   magicContext: new PublicKey('MagicContext1111111111111111111111111111111'),
@@ -24,7 +24,7 @@ const DISC = {
   create_match: [107, 2, 184, 145, 70, 142, 17, 165], join_match: [244, 8, 47, 130, 192, 59, 179, 44],
   cancel_match: [142, 136, 247, 45, 92, 112, 180, 83], delegate_match: [30, 116, 9, 69, 147, 61, 133, 238],
   report_result: [195, 187, 161, 107, 75, 154, 102, 183], expire_match: [147, 238, 215, 217, 165, 172, 145, 23],
-  settle: [175, 42, 185, 87, 144, 131, 102, 212], Match: [236, 63, 169, 38, 15, 56, 196, 162],
+  settle: [175, 42, 185, 87, 144, 131, 102, 212], claim_forfeit: [42, 69, 137, 86, 190, 158, 173, 17], Match: [236, 63, 169, 38, 15, 56, 196, 162],
 };
 export const STATUS = ['OPEN', 'LOCKED', 'DECIDED', 'DISPUTED', 'EXPIRED'];
 
@@ -80,6 +80,7 @@ function decodeMatch(data) {
   const pk = () => { const x = new PublicKey(d.slice(o, o + 32)); o += 32; return x; };
   const u8 = () => d[o++];
   const m = { id: u64(), playerA: pk(), playerB: pk(), stake: Number(u64()), status: u8(), reportA: u8(), reportB: u8(), winner: u8(), createdAt: Number(i64()), deadline: Number(i64()) };
+  o += 2; m.firstReportAt = Number(i64());   // skip bump + vault_bump
   m.statusName = STATUS[m.status]; m.stakeSol = m.stake / LAMPORTS_PER_SOL;
   m.joined = !m.playerB.equals(PublicKey.default);
   return m;
@@ -152,6 +153,12 @@ export function expireMatch(id) {
   const me = walletKey(), { game } = matchPdas(id);
   return sendTx(er, [ix('expire_match', [[me, 1, 1], [game, 0, 1], [CFG.magicProgram, 0, 0], [CFG.magicContext, 0, 1]])]);
 }
+/** On the ER: the opponent left (one report, silent past the forfeit window). Anyone may call. */
+export function claimForfeit(id) {
+  const me = walletKey(), { game } = matchPdas(id);
+  return sendTx(er, [ix('claim_forfeit', [[me, 1, 1], [game, 0, 1], [CFG.magicProgram, 0, 0], [CFG.magicContext, 0, 1]])]);
+}
+export const FORFEIT_WINDOW = 180;   // seconds; must match the program
 export function settle(id, m) {
   const { game, vault } = matchPdas(id);
   return sendTx(base, [ix('settle', [[m.playerA, 0, 1], [m.playerB, 0, 1], [game, 0, 1], [vault, 0, 1]])]);

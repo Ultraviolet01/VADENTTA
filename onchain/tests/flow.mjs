@@ -81,6 +81,27 @@ async function main() {
     ok((await bal(B.publicKey)) - b0 === STAKE.toNumber() - 5000, 'B refunded stake (minus its tx fee)');
     ok((await bal(A.publicKey)) - a0 > STAKE.toNumber(), 'A refunded stake + rent'); }
 
+  if (process.env.FORFEIT) {
+    console.log('4) B leaves mid-fight → A claims the forfeit after the window');
+    const id = id0 + 3, { game, vault } = pdas(id);
+    await send(pb, pb.methods.createMatch(new anchor.BN(id), STAKE).accountsPartial({ player: A.publicKey, game, vault }), [A]);
+    await send(pb, pb.methods.joinMatch().accountsPartial({ player: B.publicKey, game, vault }), [B]);
+    await send(pb, pb.methods.delegateMatch(new anchor.BN(id)).accountsPartial({ payer: A.publicKey, game }).remainingAccounts([{ pubkey: VALIDATOR, isSigner: false, isWritable: false }]), [A]);
+    await until(async () => { try { await pe.account.match.fetch(game); return true; } catch { return false; } }, 'ER clone');
+    await send(pe, pe.methods.reportResult(1).accountsPartial({ payer: A.publicKey, game }), [A]);
+    let early = false; try { await send(pe, pe.methods.claimForfeit().accountsPartial({ payer: A.publicKey, game }), [A]); } catch { early = true; }
+    ok(early, 'forfeit refused before the window ends');
+    let exp = false; try { await send(pe, pe.methods.expireMatch().accountsPartial({ payer: A.publicKey, game }), [A]); } catch { exp = true; }
+    ok(exp, 'expire (refund) refused once one player has reported');
+    console.log('  waiting out the 3-minute forfeit window…'); await sleep(185000);
+    await send(pe, pe.methods.claimForfeit().accountsPartial({ payer: A.publicKey, game }), [A]);
+    await until(async () => { const i = await base.getAccountInfo(game); return i && i.owner.equals(PID); }, 'undelegation');
+    const m = await pb.account.match.fetch(game); ok(m.status === 2 && m.winner === 1, 'Decided by forfeit, winner = A');
+    const a0 = await bal(A.publicKey);
+    await send(pb, pb.methods.settle().accountsPartial({ playerA: A.publicKey, playerB: B.publicKey, game, vault }), [B]);
+    ok((await bal(A.publicKey)) - a0 >= 2 * STAKE.toNumber(), 'A received the whole pot; B lost their stake');
+  }
+
   console.log('3) cancel before anyone joins');
   { const { game, vault } = pdas(id0 + 2);
     await send(pb, pb.methods.createMatch(new anchor.BN(id0 + 2), STAKE).accountsPartial({ player: A.publicKey, game, vault }), [A]);
