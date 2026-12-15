@@ -77,7 +77,7 @@ game.controllers[0] = new KeyboardController(fighters[0]);
 // P2: the AI. Friend/online opponents will plug in here as a network controller;
 // until that exists those modes also fight the AI (and say so).
 game.controllers[1] = new AIController(fighters[1], fighters[0], combat, P.get('diff') || 'normal');
-if (P.get('demo')) game.controllers[0] = new AIController(fighters[0], fighters[1], combat, 'hard');   // attract/demo mode: AI vs AI
+if (P.get('demo')) game.controllers[0] = new AIController(fighters[0], fighters[1], combat, P.get('diff') || 'normal');   // attract/demo mode: AI vs AI
 if (mode !== 'ai') setTimeout(() => VD.toast('PRACTICE OPPONENT', 'Live opponents are not connected yet — this fight is against the AI.', 'info', 6000), 2500);
 
 let shown = [];

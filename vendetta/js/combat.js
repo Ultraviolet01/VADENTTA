@@ -5,6 +5,8 @@ import { VFX } from './vfx.js';
 
 const HURT_R = .42;         // hurtbox half-width around a fighter's root (m)
 const COMBO_WINDOW = .7;    // combo resets after the target is free this long
+// Global damage tuning: aims for ~1 min rounds / ~3 min best-of-3 vs the AI. ?dmg= overrides for testing.
+const DMG_SCALE = +(new URLSearchParams(location.search).get('dmg') || 1);
 const C = { hit: 0xffaa33, block: 0x88ccff, sand: 0xc9a15a, bolt: 0x88bbff, water: 0x3fd6e0 };
 
 export class Combat {
@@ -34,6 +36,7 @@ export class Combat {
     // combo decay: each extra hit in a string stuns less and pushes further, so no move loops forever
     const n = att.combo;
     if (n > 0 && o.stun) { o = { ...o, stun: o.stun * Math.max(.25, 1 - .2 * n), push: (o.push || .3) + .12 * n }; dmg *= Math.max(.6, 1 - .08 * n); }
+    dmg *= DMG_SCALE;
     const r = def.takeHit(dmg, { ...o, dir });
     const at = o.at || new THREE.Vector3(def.x, def.def.height * .7, 0);
     if (r === 'blocked') { this.vfx.streaks(at, C.block, 12, 4, .25, .5); this.vfx.flare(at, C.block, .9, .12); this.hitStop = Math.max(this.hitStop, .05); this.onEvent('block', { att, def }); }
