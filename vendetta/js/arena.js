@@ -67,10 +67,14 @@ export class Arena {
     g.scene.traverse(o => {
       if (o.isDirectionalLight && !o.userData.vd) o.intensity = 0;
       if (o.isPointLight) { o.intensity = 14; o.distance = 12; o.decay = 2; }
-      if (/^Flames/i.test(o.name)) this.flames.push({ o, s: o.scale.clone() });
+      if (/^Flames/i.test(o.name)) {
+        this.flames.push({ o, s: o.scale.clone() });
+        // brazier fire: keep the flame shape but stop it lighting/blooming the scene (user request)
+        o.traverse(m => { if (m.material) { m.material = m.material.clone(); if (m.material.emissive) m.material.emissiveIntensity = Math.min(m.material.emissiveIntensity, .35); m.material.color && m.material.color.multiplyScalar(.6); } });
+      }
       if (o.isPointLight) {
         const blue = new THREE.Color(o.color).b > new THREE.Color(o.color).r;
-        (blue ? this.blueLights : this.fireLights).push({ o, i: o.intensity });
+        if (blue) this.blueLights.push({ o, i: o.intensity }); else o.intensity = 0;   // no fire lighting
       }
     });
 
