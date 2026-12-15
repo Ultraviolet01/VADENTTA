@@ -1,6 +1,7 @@
 // Combat: resolves strike events against hurtboxes, damage/block, hit-stop,
 // combos, powers and their visual effects.
 import * as THREE from 'three';
+import { VFX } from './vfx.js';
 
 const HURT_R = .42;         // hurtbox half-width around a fighter's root (m)
 const COMBO_WINDOW = .7;    // combo resets after the target is free this long
@@ -10,6 +11,7 @@ export class Combat {
   constructor(game) {
     this.g = game; this.scene = game.scene; this.arena = game.arena;
     this.fx = []; this.pending = []; this.hitStop = 0;
+    this.vfx = new VFX(this);
     this.threats = [];          // telegraphed attacks AI can react to: {target, x}
     this.onEvent = () => {};   // hook for sound / stats: (type, data)
   }
@@ -34,10 +36,10 @@ export class Combat {
     if (n > 0 && o.stun) { o = { ...o, stun: o.stun * Math.max(.25, 1 - .2 * n), push: (o.push || .3) + .12 * n }; dmg *= Math.max(.6, 1 - .08 * n); }
     const r = def.takeHit(dmg, { ...o, dir });
     const at = o.at || new THREE.Vector3(def.x, def.def.height * .7, 0);
-    if (r === 'blocked') { this.sparks(at, C.block, 14); this.hitStop = Math.max(this.hitStop, .05); this.onEvent('block', { att, def }); }
-    else if (r === 'absorbed') { this.sparks(at, C.water, 16); this.onEvent('absorb', { att, def }); }
+    if (r === 'blocked') { this.vfx.streaks(at, C.block, 12, 4, .25, .5); this.vfx.flare(at, C.block, .9, .12); this.hitStop = Math.max(this.hitStop, .05); this.onEvent('block', { att, def }); }
+    else if (r === 'absorbed') { this.vfx.streaks(at, C.water, 14, 4, .3, .5); this.onEvent('absorb', { att, def }); }
     else if (r === 'hit' || r === 'ko') {
-      this.sparks(at, C.hit, o.heavy ? 30 : 18);
+      this.vfx.streaks(at, C.hit, o.heavy ? 34 : 16, o.heavy ? 9 : 6, .4, 1.5); this.vfx.flare(at, C.hit, o.heavy ? 2.2 : 1.1, o.heavy ? .18 : .1);
       this.hitStop = Math.max(this.hitStop, r === 'ko' ? .25 : o.heavy ? .11 : .06);
       if (o.heavy || r === 'ko') this.arena.shake(o.heavy ? .12 : .08, .22);
       att.combo++; att.stats.hits++; att.stats.bestCombo = Math.max(att.stats.bestCombo, att.combo);
@@ -59,17 +61,18 @@ export class Combat {
         f.cast(p.cast, p.castSpeed, .5);
         this.later(.25, () => {
           const at = new THREE.Vector3(f.x + dir * 1.6, 1.2, 0);
-          this.cloud(at, C.sand, 1.0);
-          if (Math.abs(opp.x - f.x) < 4.2 && !opp.invulnerable) { opp.blindT = 3.5; this.float(new THREE.Vector3(opp.x, 2.2, 0), 'BLINDED'); this.cloud(new THREE.Vector3(opp.x, 1.5, 0), C.sand, 3.5, .5); }
+          this.vfx.dust(at, dir);
+          if (Math.abs(opp.x - f.x) < 4.2 && !opp.invulnerable) { opp.blindT = 3.5; this.float(new THREE.Vector3(opp.x, 2.2, 0), 'BLINDED'); this.vfx.dust(new THREE.Vector3(opp.x, 1.6, 0), dir * .25); this.cloud(new THREE.Vector3(opp.x, 1.5, 0), C.sand, 3.5, .5); }
         });
         break;
       case 'bladeDash': {
         f.cast(p.cast, p.castSpeed, .55); f.invulnT = .4;
         const x0 = f.x, target = opp.x - dir * .8, dist = Math.max(0, (target - x0) * dir);
+        this.vfx.speedTrail(f, dir, 0xffd28a, .22); this.vfx.dust(new THREE.Vector3(x0, .25, 0), -dir * .5);
         this.tween(.22, k => { f.x = this.arena.clampX(x0 + dir * Math.min(dist, 5) * k); }, () => {
+          this.vfx.slash(new THREE.Vector3(f.x + dir * .6, 1.2, .2), dir, 0xffb347);
           if (Math.abs(opp.x - f.x) < 1.25) this.applyHit(f, opp, p.dmg, { heavy: true, stun: .5, push: .5 });
         });
-        this.trail(f, C.sand);
         break;
       }
       case 'lightning': {
@@ -88,7 +91,7 @@ export class Combat {
       case 'stunWave':
         f.cast(p.cast, p.castSpeed, .6);
         this.later(.25, () => {
-          this.wave(new THREE.Vector3(f.x, .05, 0), C.bolt, p.radius);
+          this.vfx.shockwave(new THREE.Vector3(f.x, .02, 0), C.bolt, p.radius); this.arena.shake(.06, .15);
           if (Math.abs(opp.x - f.x) <= p.radius && !opp.invulnerable) {
             const r = this.applyHit(f, opp, p.dmg, { stun: .3, push: .4 });
             if (r === 'hit') opp.stunFor(p.stun);
@@ -98,13 +101,13 @@ export class Combat {
       case 'heal':
         f.cast(p.cast, p.castSpeed, .7);
         f.hp = Math.min(100, f.hp + p.heal);
-        this.cloud(new THREE.Vector3(f.x, 1, 0), C.water, 1.2, .6);
+        this.vfx.heal(f, C.water);
         this.float(new THREE.Vector3(f.x, 2.2, 0), '+' + p.heal);
         break;
       case 'shield':
         f.cast(p.cast, p.castSpeed, .45);
         f.shieldHp = p.absorb; f.shieldT = p.time;
-        this.bubble(f);
+        this.vfx.shield(f, C.water);
         break;
     }
     return true;
