@@ -67,7 +67,7 @@ pub mod vendetta_escrow {
         let m = &ctx.accounts.game;
         require!(m.status == Status::Open as u8, VdError::BadStatus);
         let stake = m.stake;
-        pay_out(&ctx.accounts.vault, &ctx.accounts.player_a, stake)?;
+        pay_out(&ctx.accounts.vault, &ctx.accounts.player_a.to_account_info(), stake)?;
         emit!(MatchEvent { match_id: m.match_id, kind: 4 });
         Ok(()) // `close = player_a` returns rent of both accounts
     }
@@ -162,12 +162,12 @@ pub mod vendetta_escrow {
         let stake = m.stake;
         match m.status {
             s if s == Status::Decided as u8 => {
-                let to = if m.winner == 1 { &ctx.accounts.player_a } else { &ctx.accounts.player_b };
-                pay_out(&ctx.accounts.vault, to, stake * 2)?;
+                let to = if m.winner == 1 { ctx.accounts.player_a.to_account_info() } else { ctx.accounts.player_b.to_account_info() };
+                pay_out(&ctx.accounts.vault, &to, stake * 2)?;
             }
             s if s == Status::Disputed as u8 || s == Status::Expired as u8 => {
-                pay_out(&ctx.accounts.vault, &ctx.accounts.player_a, stake)?;
-                pay_out(&ctx.accounts.vault, &ctx.accounts.player_b, stake)?;
+                pay_out(&ctx.accounts.vault, &ctx.accounts.player_a.to_account_info(), stake)?;
+                pay_out(&ctx.accounts.vault, &ctx.accounts.player_b.to_account_info(), stake)?;
             }
             _ => return err!(VdError::BadStatus),
         }
@@ -178,7 +178,7 @@ pub mod vendetta_escrow {
 
 fn pay_in<'info>(from: &Signer<'info>, vault: &Account<'info, Vault>, sys: &Program<'info, System>, amount: u64) -> Result<()> {
     anchor_lang::system_program::transfer(
-        CpiContext::new(sys.to_account_info(), anchor_lang::system_program::Transfer {
+        CpiContext::new(sys.key(), anchor_lang::system_program::Transfer {
             from: from.to_account_info(),
             to: vault.to_account_info(),
         }),
@@ -262,7 +262,7 @@ pub struct DelegateMatch<'info> {
     pub payer: Signer<'info>,
     /// CHECK: the match PDA (must be Locked; checked by seeds + owner via the delegation CPI)
     #[account(mut, del, seeds = [MATCH_SEED, &match_id.to_le_bytes()], bump)]
-    pub game: AccountInfo<'info>,
+    pub game: UncheckedAccount<'info>,
 }
 
 #[commit]
@@ -278,10 +278,10 @@ pub struct ReportResult<'info> {
 pub struct Settle<'info> {
     /// CHECK: receives payout/refund + rent; must be the recorded player A
     #[account(mut, address = game.player_a @ VdError::NotAPlayer)]
-    pub player_a: AccountInfo<'info>,
+    pub player_a: UncheckedAccount<'info>,
     /// CHECK: receives payout/refund; must be the recorded player B
     #[account(mut, address = game.player_b @ VdError::NotAPlayer)]
-    pub player_b: AccountInfo<'info>,
+    pub player_b: UncheckedAccount<'info>,
     #[account(mut, close = player_a, seeds = [MATCH_SEED, &game.match_id.to_le_bytes()], bump = game.bump)]
     pub game: Account<'info, Match>,
     #[account(mut, close = player_a, seeds = [VAULT_SEED, &game.match_id.to_le_bytes()], bump = game.vault_bump)]
