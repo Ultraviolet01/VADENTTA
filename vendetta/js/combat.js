@@ -6,7 +6,7 @@ import { VFX } from './vfx.js';
 const HURT_R = .42;         // hurtbox half-width around a fighter's root (m)
 const COMBO_WINDOW = .7;    // combo resets after the target is free this long
 // Global damage tuning: aims for ~1 min rounds / ~3 min best-of-3 vs the AI. ?dmg= overrides for testing.
-const DMG_SCALE = +(new URLSearchParams(location.search).get('dmg') || 1);
+const DMG_SCALE = +(new URLSearchParams(location.search).get('dmg') || 1.3);
 const C = { hit: 0xffaa33, block: 0x88ccff, sand: 0xc9a15a, bolt: 0x88bbff, water: 0x3fd6e0 };
 
 export class Combat {
