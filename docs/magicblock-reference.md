@@ -109,3 +109,8 @@ AI skill: `npx skills add https://github.com/magicblock-labs/magicblock-dev-skil
 - Anchor 1.0: `CpiContext::new` takes the program `Pubkey`, not an `AccountInfo`.
 - Local `mb-test-validator` (agave 3.1.9) + `ephemeral-validator` 1.1.1 can't finalize commits ("failed to deserialize VersionedTransaction"); ephemeral-validator also needs RLIMIT_NOFILE 1,000,000.
 - web3.js websocket confirmation doesn't go through HTTP proxies: confirm by polling `getSignatureStatuses`.
+
+## From the MagicBlock dev skill (github.com/magicblock-labs/magicblock-dev-skill)
+- Magic Actions, precisely: one attempt commits + runs actions atomically, but if any action fails the committor retries the commit WITHOUT the actions. Treat the ER scheduling signature as intent, not proof of payout. (VENDETTA keeps payout in a base-layer `settle`, so this doesn't affect it.)
+- Delegation is not authorization: still check signers/players in every ER instruction (VENDETTA's `report_result` does).
+- Session keys: prefer `SessionTokenV2` (anyone can revoke a V1 token); keep withdrawals/settlement wallet-only; treat browser session keys as short-lived hot keys.
