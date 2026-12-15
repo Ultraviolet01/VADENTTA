@@ -70,11 +70,11 @@ export class Arena {
       if (/^Flames/i.test(o.name)) {
         this.flames.push({ o, s: o.scale.clone() });
         // brazier fire: visible flame, dimmed so it doesn't wash the scene (user request)
-        o.traverse(m => { if (m.material) { m.material = m.material.clone(); if (m.material.emissive) m.material.emissiveIntensity *= .3; } });
+        o.traverse(m => { if (m.material) { m.material = m.material.clone(); if (m.material.emissive) m.material.emissiveIntensity *= .15; } });
       }
       if (o.isPointLight) {
         const blue = new THREE.Color(o.color).b > new THREE.Color(o.color).r;
-        if (blue) this.blueLights.push({ o, i: o.intensity }); else { o.intensity = 2; o.distance = 4; this.fireLights.push({ o, i: 2 }); }   // soft local firelight
+        if (blue) this.blueLights.push({ o, i: o.intensity }); else { o.intensity = 1; o.distance = 3; this.fireLights.push({ o, i: 1 }); }   // soft local firelight
       }
     });
 
