@@ -1,0 +1,17 @@
+[toolchain]
+anchor_version = "1.0.2"
+solana_version = "3.1.9"
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.devnet]
+vendetta_escrow = "GQZs1UdAi8vFVURBAHmafteLG9SFs4LS3BqwPt7xncih"
+
+[programs.localnet]
+vendetta_escrow = "GQZs1UdAi8vFVURBAHmafteLG9SFs4LS3BqwPt7xncih"
+
+[provider]
+cluster = "devnet"
+wallet = "~/.config/solana/id.json"
