@@ -7,6 +7,7 @@ import { FIGHTERS } from './fighters.js';
 import { Fighter } from './fighter.js';
 import { Combat } from './combat.js';
 import { KeyboardController } from './input.js';
+import { Match } from './match.js';
 
 const P = new URLSearchParams(location.search);
 const ids = [P.get('p1'), P.get('p2')].map((v, i) => (v || ['VIPER', 'HAVOC'][i]).toUpperCase()).map(v => FIGHTERS[v] ? v : 'VIPER');
@@ -72,7 +73,25 @@ game.simulate = (dt) => {
   combat.strikes(a, b, ea); combat.strikes(b, a, eb);
   syncHUD();
 };
-game.step = (dt) => game.simulate(dt);
+const match = game.match = new Match(game);
+game.onReady = () => match.start();
+game.step = (dt) => match.step(dt);
+
+/** Leave for Victory / Defeat with the match result (from P1's point of view). */
+game.leave = (r) => {
+  const q = new URLSearchParams({ mode, p1: ids[0], p2: ids[1], stake: String(stake) });
+  if (r.p1Won) {
+    q.set('w', r.winner); q.set('vs', r.loser); q.set('score', r.score);
+    q.set('pot', String(mode === 'ai' ? 0 : +(stake * 2).toFixed(3)));
+    if (r.perfect) q.set('perfect', '1');
+    q.set('hits', r.stats.hits); q.set('combo', r.stats.bestCombo); q.set('powers', r.stats.powers); q.set('time', r.time);
+    VD.go('Victory_Screen.html?' + q);
+  } else {
+    q.set('me', ids[0]); q.set('w', r.winner); q.set('score', r.scoreP1);
+    if (mode === 'ai') q.set('stake', '0');
+    VD.go('Defeat_Screen.html?' + q);
+  }
+};
 window.__vd = game;   // debug handle
 
 async function boot() {

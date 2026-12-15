@@ -28,6 +28,9 @@ export class Combat {
 
   applyHit(att, def, dmg, o = {}) {
     const dir = Math.sign(def.x - att.x) || 1;
+    // combo decay: each extra hit in a string stuns less and pushes further, so no move loops forever
+    const n = att.combo;
+    if (n > 0 && o.stun) { o = { ...o, stun: o.stun * Math.max(.25, 1 - .2 * n), push: (o.push || .3) + .12 * n }; dmg *= Math.max(.6, 1 - .08 * n); }
     const r = def.takeHit(dmg, { ...o, dir });
     const at = o.at || new THREE.Vector3(def.x, def.def.height * .7, 0);
     if (r === 'blocked') { this.sparks(at, C.block, 14); this.hitStop = Math.max(this.hitStop, .05); this.onEvent('block', { att, def }); }
