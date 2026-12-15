@@ -176,14 +176,88 @@ export class Combat {
   }
 
   bolt(x) {
-    const pts = []; let px = x;
-    for (let y = 9; y >= 0; y -= .6) { pts.push(new THREE.Vector3(px, y, 0)); px = x + (Math.random() - .5) * .5; }
-    const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, .06, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-    const glow = new THREE.Mesh(tube.geometry, new THREE.MeshBasicMaterial({ color: C.bolt, transparent: true, opacity: .5, blending: THREE.AdditiveBlending }));
-    glow.scale.set(1, 1, 1); const g = new THREE.Group(); g.add(tube, glow);
-    const light = new THREE.PointLight(C.bolt, 60, 10); light.position.set(x, 2, .5); g.add(light);
-    this.add(g, .25, t => { g.visible = Math.random() > .2; light.intensity = 60 * (1 - t / .25); });
-    this.sparks(new THREE.Vector3(x, .1, 0), C.bolt, 24);
+    // Natural lightning: fractal main channel with forks, soft volumetric glow,
+    // 2–3 return strokes that re-flash the same channel, ground impact + scorch.
+    const glowTex = Combat.glowTex || (Combat.glowTex = (() => {
+      const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+      const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.25, 'rgba(190,210,255,.55)'); r.addColorStop(1, 'rgba(120,140,255,0)');
+      g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+    })());
+    const R = Math.random;
+    // midpoint displacement between two points, returns a jagged polyline
+    const jag = (a, b, rough, depth) => {
+      let pts = [a, b];
+      for (let d = 0; d < depth; d++) {
+        const out = [pts[0]];
+        for (let i = 1; i < pts.length; i++) {
+          const p = pts[i - 1], q = pts[i], m = p.clone().lerp(q, .4 + R() * .2), len = p.distanceTo(q);
+          m.x += (R() - .5) * len * rough; m.z += (R() - .5) * len * rough * .6;
+          out.push(m, q);
+        }
+        pts = out;
+      }
+      return pts;
+    };
+    const top = new THREE.Vector3(x + (R() - .5) * 3, 13, -1.5), ground = new THREE.Vector3(x, 0, 0);
+    const channels = [{ pts: jag(top, ground, .55, 7), w: 1, delay: 0 }];
+    // forks: split off the main channel and fade out in mid-air
+    const main = channels[0].pts;
+    for (let i = 0; i < 5; i++) {
+      const k = 6 + (R() * (main.length * .7)) | 0, from = main[k];
+      const end = from.clone().add(new THREE.Vector3((R() - .5) * 4, -1.5 - R() * 3, (R() - .5) * 1.5));
+      const fork = jag(from, end, .6, 5), fd = .05 * k / main.length; channels.push({ pts: fork, w: .45, delay: fd });
+      if (R() < .5) { const k2 = (fork.length * .5) | 0, e2 = fork[k2].clone().add(new THREE.Vector3((R() - .5) * 2, -1 - R() * 1.5, 0)); channels.push({ pts: jag(fork[k2], e2, .6, 4), w: .25, delay: fd + .025 }); }
+    }
+    const reveal = [], g = new THREE.Group(), core = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+    const halo = new THREE.SpriteMaterial({ map: glowTex, color: 0x9fb6ff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+    for (const c of channels) {
+      // core: thin straight segments (lightning is angular, not smooth)
+      for (let i = 1; i < c.pts.length; i++) {
+        const p = c.pts[i - 1], q = c.pts[i], len = p.distanceTo(q);
+        const seg = new THREE.Mesh(new THREE.CylinderGeometry(.022 * c.w, .022 * c.w, len, 4, 1, true), core);
+        seg.position.copy(p).lerp(q, .5); seg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), q.clone().sub(p).normalize()); g.add(seg);
+        seg.userData.at = c.delay + .06 * i / c.pts.length; reveal.push(seg);
+      }
+      // volumetric glow: soft sprites along the channel
+      for (let i = 0; i < c.pts.length; i += 2) {
+        const sp = new THREE.Sprite(halo); sp.position.copy(c.pts[i]); sp.userData.at = c.delay + .06 * i / c.pts.length; reveal.push(sp); const s = (.5 + R() * .35) * (c.w > .5 ? 1 : .55); sp.scale.set(s, s, 1); g.add(sp);
+      }
+    }
+    // impact: blinding ground flare + scorch that lingers
+    const flare = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xdfe8ff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    flare.position.set(x, .3, 0); flare.scale.set(3.2, 2.2, 1); g.add(flare);
+    const light = new THREE.PointLight(0xb8c8ff, 0, 16); light.position.set(x, 3, 1); g.add(light);
+    const sky = new THREE.PointLight(0x9fb0ff, 0, 40); sky.position.set(x, 10, 4); g.add(sky);
+    // stroke pattern: bright, dark, re-strike, dim, re-strike, fade
+    const strokes = [[0, .06, .55], [.06, .13, 1], [.13, .17, .05], [.17, .23, .85], [.23, .27, .1], [.27, .32, .7], [.32, .65, 0]];
+    this.add(g, .65, t => {
+      for (const o of reveal) o.visible = t >= o.userData.at;
+      let e = 0; for (const [a, b, v] of strokes) if (t >= a && t < b) e = v;
+      if (t >= .32) e = Math.max(0, .35 * (1 - (t - .32) / .33)) * (R() > .4 ? 1 : .3);
+      e *= .85 + R() * .3;
+      core.opacity = Math.min(1, e * 1.2); halo.opacity = e * .9; flare.material.opacity = t < .06 ? 0 : e;
+      light.intensity = 140 * e; sky.intensity = 260 * e;
+    });
+    const scorch = new THREE.Mesh(new THREE.CircleGeometry(.75, 24), new THREE.MeshBasicMaterial({ color: 0x0a0806, transparent: true, opacity: .55, depthWrite: false }));
+    scorch.rotation.x = -Math.PI / 2; scorch.position.set(x, .02, 0);
+    const ember = new THREE.Mesh(new THREE.RingGeometry(.25, .7, 24), new THREE.MeshBasicMaterial({ color: 0x8fb0ff, transparent: true, opacity: .6, blending: THREE.AdditiveBlending, depthWrite: false }));
+    ember.rotation.x = -Math.PI / 2; ember.position.set(x, .025, 0);
+    const sg = new THREE.Group(); sg.add(scorch, ember);
+    const crackMat = new THREE.MeshBasicMaterial({ color: 0xa8c0ff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+    for (let i = 0, n = 6 + (R() * 3 | 0); i < n; i++) {
+      const a = i / n * Math.PI * 2 + (R() - .5) * .6, len = .8 + R() * 1.1;
+      const path = jag(new THREE.Vector3(x, .03, 0), new THREE.Vector3(x + Math.cos(a) * len, .03, Math.sin(a) * len * .6), .5, 3);
+      for (let j = 1; j < path.length; j++) {
+        const p = path[j - 1], q = path[j], d = p.distanceTo(q), w = .035 * (1 - j / path.length) + .008;
+        const seg = new THREE.Mesh(new THREE.PlaneGeometry(d, w), crackMat);
+        seg.rotation.x = -Math.PI / 2; seg.rotation.z = -Math.atan2(q.z - p.z, q.x - p.x); seg.position.copy(p).lerp(q, .5); sg.add(seg);
+      }
+    }
+    this.add(sg, 2.5, t => { scorch.material.opacity = .55 * (1 - t / 2.5); ember.material.opacity = .6 * Math.max(0, 1 - t / .7); crackMat.opacity = t < .06 ? 0 : Math.max(0, 1 - Math.pow(t / 1.6, .6)); });
+    this.sparks(new THREE.Vector3(x, .1, 0), 0xcfdcff, 40);
+    this.later(.11, () => this.arena.flash());
+    this.later(.22, () => this.arena.flash());
   }
 
   bubble(f) {
