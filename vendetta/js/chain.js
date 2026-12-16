@@ -70,6 +70,34 @@ export function matchPdas(id) {
   const game = pda([enc('match'), le64(id)]);
   return { game, vault: pda([enc('vault'), le64(id)]) };
 }
+// ---------------- public matchmaking ----------------
+// Public matches are ordinary escrow matches whose code starts with '0' (friend room codes
+// never contain 0). The open ones on-chain ARE the queue: find one at your stake and join it.
+const QC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export const newPublicCode = () => '0' + Array.from({ length: 4 }, () => QC[Math.random() * QC.length | 0]).join('');
+const PUB_LO = codeToId('00000'), PUB_HI = codeToId('0ZZZZ');
+export const idToCode = id => { let n = BigInt(id) - 7_000_000_000n, s = ''; for (let i = 0; i < 5; i++) { s = (n % 36n).toString(36).toUpperCase() + s; n /= 36n; } return s; };
+/** Open public matches at this stake, oldest first (excluding mine). */
+export async function openPublicMatches(stakeSol, exclude = null) {
+  const lam = BigInt(Math.round(stakeSol * LAMPORTS_PER_SOL));
+  const stakeBytes = le64(lam);
+  const list = await base.getProgramAccounts(CFG.program, { commitment: 'confirmed', filters: [
+    { memcmp: { offset: 0, bytes: bs58(DISC.Match) } },
+    { memcmp: { offset: 80, bytes: bs58(stakeBytes) } },
+    { memcmp: { offset: 88, bytes: bs58([0]) } },   // status OPEN
+  ] });
+  const now = Date.now() / 1000;
+  return list.map(a => decodeMatch(a.account.data)).filter(m => m && m.id >= PUB_LO && m.id <= PUB_HI && m.deadline > now + 60
+    && !(exclude && m.playerA.equals(exclude))).sort((a, b) => a.createdAt - b.createdAt);
+}
+function bs58(bytes) {
+  const A = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'; let n = 0n;
+  for (const b of bytes) n = n * 256n + BigInt(b);
+  let s = ''; while (n > 0n) { s = A[Number(n % 58n)] + s; n /= 58n; }
+  for (const b of bytes) { if (b === 0) s = '1' + s; else break; }
+  return s;
+}
+
 /** 5-character room code (A–Z, 2–9) → numeric match id. */
 export function codeToId(code) {
   let n = 0n; for (const ch of code.toUpperCase()) n = n * 36n + BigInt(parseInt(ch, 36));

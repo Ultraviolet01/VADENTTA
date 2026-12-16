@@ -87,7 +87,7 @@ game.controllers[0] = new KeyboardController(fighters[0]);
 // until that exists those modes also fight the AI (and say so).
 game.controllers[1] = new AIController(fighters[1], fighters[0], combat, P.get('diff') || 'normal');
 if (P.get('demo')) game.controllers[0] = new AIController(fighters[0], fighters[1], combat, P.get('diff') || 'normal');   // attract/demo mode: AI vs AI
-const pvpRoom = mode === 'friend' && stake > 0 ? JSON.parse(sessionStorage.getItem('vd.room') || 'null') : null;
+const pvpRoom = (mode === 'friend' || mode === 'online') && stake > 0 ? JSON.parse(sessionStorage.getItem('vd.room') || 'null') : null;
 if (mode !== 'ai' && !pvpRoom) setTimeout(() => VD.toast('PRACTICE OPPONENT', 'No room joined — this fight is against the AI.', 'info', 6000), 2500);
 
 let shown = [];
@@ -177,7 +177,7 @@ game.step = (dt) => match.step(dt);
 
 // ---- Live on the MagicBlock rollup: staked fights stream every move (js/live.js).
 const aiStake = mode === 'ai' && stake > 0 ? JSON.parse(sessionStorage.getItem('vd.ai') || 'null') : null;
-const liveRoom = mode === 'friend' && stake > 0 ? JSON.parse(sessionStorage.getItem('vd.room') || 'null') : null;
+const liveRoom = (mode === 'friend' || mode === 'online') && stake > 0 ? JSON.parse(sessionStorage.getItem('vd.room') || 'null') : null;
 if (aiStake || liveRoom) (async () => {
   try {
     const [chain, { startLive }] = await Promise.all([import('./chain.js'), import('./live.js')]);
@@ -201,7 +201,7 @@ game.leave = async (r) => {
   // Staked friend duel: settle on-chain before showing the result screen.
   const room = JSON.parse(sessionStorage.getItem('vd.room') || 'null');
   let chainRes = null;
-  if (mode === 'friend' && stake > 0 && room) {
+  if ((mode === 'friend' || mode === 'online') && stake > 0 && room) {
     const { finishMatch } = await import('./settle.js');
     const chain = await import('./chain.js');
     let lastSay = '';

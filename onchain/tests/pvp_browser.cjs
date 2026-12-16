@@ -29,14 +29,25 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   };
   const pa = await mk(A, 'HOST'), pb = await mk(B, 'GUEST');
   const code = 'T' + Math.random().toString(36).slice(2, 6).toUpperCase().replace(/[01]/g, '7');
+  const ONLINE = process.env.MODE === 'online';
   for (const [p, role, f] of [[pa, 'host', 'HAVOC'], [pb, 'guest', 'VIPER']]) {
-    await p.goto(URL + 'Mode_Select.html'); await p.evaluate(([c, r]) => sessionStorage.setItem('vd.room', JSON.stringify({ code: c, role: r })), [code, role]);
-    await p.goto(URL + `Stake_Screen.html?mode=friend&p1=${f}`);
+    await p.goto(URL + 'Mode_Select.html');
+    if (!ONLINE) await p.evaluate(([c, r]) => sessionStorage.setItem('vd.room', JSON.stringify({ code: c, role: r })), [code, role]);
+    else await p.evaluate(() => sessionStorage.removeItem('vd.room'));
+    await p.goto(URL + `Stake_Screen.html?mode=${ONLINE ? 'online' : 'friend'}&p1=${f}`);
   }
+  if (ONLINE) {
+    await sleep(3000); await pa.click('#amt button:nth-child(2)'); await pb.click('#amt button:nth-child(2)');
+    await pa.click('#lock'); console.log('player 1 searching…');
+    for (let i = 0; i < 40 && !/Searching/.test(await pa.$eval('#st', e => e.textContent)); i++) await sleep(1000);
+    console.log('p1:', await pa.$eval('#st', e => e.textContent));
+    await pb.click('#lock'); console.log('player 2 searching…');
+  } else {
   console.log('room', code);
   await sleep(4000); await pa.click('#lock'); console.log('host locking stake…');
   for (let i = 0; i < 60 && await pb.$eval('#lock', b => b.disabled); i++) await sleep(1000);
   await pb.click('#lock'); console.log('guest joining…');
+  }
   // both go Versus -> Fight on their own
   for (let i = 0; i < 120; i++) { const u = [pa.url(), pb.url()]; if (u.every(x => x.includes('Fight_HUD'))) break; await sleep(1000); }
   console.log('in fight:', pa.url().split('/').pop().slice(0, 60), '|', pb.url().split('/').pop().slice(0, 60));

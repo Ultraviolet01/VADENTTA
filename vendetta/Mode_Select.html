@@ -31,11 +31,11 @@ h1{position:fixed;top:12vh;left:0;right:0;text-align:center;margin:0;font-family
 <h1>CHOOSE YOUR PATH</h1><div class="sub">HOW WILL YOU SETTLE THIS?</div>
 <div class="cards" id="cards">
  <div class="card" data-m="ai" style="--c:#e0a85a"><div class="bg"></div><img src="Hero_Viper.png"><div class="shade"></div><div class="frame"></div>
-  <div class="txt"><div class="num">01 · SOLO</div><div class="t">FIGHT THE AI</div><div class="d">Sharpen your moves against a computer opponent. No wallet, no stake.</div><span class="tag free">FREE PRACTICE</span></div></div>
+  <div class="txt"><div class="num">01 · SOLO</div><div class="t">FIGHT THE AI</div><div class="d">Practice free, or stake up to 1 SOL against the house: win 1.5x.</div><span class="tag free">FREE OR STAKED</span></div></div>
  <div class="card" data-m="friend" style="--c:#7fb2ff"><div class="bg"></div><img src="Hero_Havoc.png"><div class="shade"></div><div class="frame"></div>
   <div class="txt"><div class="num">02 · PRIVATE DUEL</div><div class="t">CHALLENGE A FRIEND</div><div class="d">Create a room, share the code, and both lock a stake. Winner takes the pot.</div><span class="tag">STAKE SOL · ROOM CODE</span></div></div>
- <div class="card" data-m="online" aria-disabled="true" style="--c:#3fd6e0;opacity:.45;filter:grayscale(.7);pointer-events:none"><div class="bg"></div><img src="Hero_Siren.png"><div class="shade"></div><div class="frame"></div>
-  <div class="txt"><div class="num">03 · RANKED</div><div class="t">FIND A MATCH</div><div class="d">Get paired with a fighter online at your stake level. Coming soon.</div><span class="tag">COMING SOON</span></div></div>
+ <div class="card" data-m="online" style="--c:#3fd6e0"><div class="bg"></div><img src="Hero_Siren.png"><div class="shade"></div><div class="frame"></div>
+  <div class="txt"><div class="num">03 · RANKED</div><div class="t">FIND A MATCH</div><div class="d">Get paired with a fighter online at your stake level.</div><span class="tag">LIVE</span></div></div>
 </div>
 <div class="hint">← → CHOOSE &nbsp;·&nbsp; ENTER SELECT &nbsp;·&nbsp; ESC BACK</div>
 <div class="lock" id="lock" style="display:none"></div>
@@ -43,7 +43,7 @@ h1{position:fixed;top:12vh;left:0;right:0;text-align:center;margin:0;font-family
 <script>
 if(innerWidth<760)document.getElementById('desk').style.display='flex';
 const C=[...document.querySelectorAll('.card')];let i=0;const on=k=>{i=(k+3)%3;C.forEach((c,j)=>c.classList.toggle('on',j===i))};on(0);
-const pick=k=>{const m=C[k].dataset.m;if(m==='online'){VD.toast&&VD.toast('COMING SOON','Matchmaking is not live yet. Challenge a friend with a room code.','info',4000);return}dispatchEvent(new CustomEvent('modeSelected',{detail:m}));document.body.style.transition='opacity .45s';document.body.style.opacity=0;setTimeout(()=>location.href=m==='friend'?'Room_Screen.html':m==='online'?'Matchmaking.html':'Character_Select_3D.html?mode=ai',450)};
+const pick=k=>{const m=C[k].dataset.m;dispatchEvent(new CustomEvent('modeSelected',{detail:m}));document.body.style.transition='opacity .45s';document.body.style.opacity=0;setTimeout(()=>location.href=m==='friend'?'Room_Screen.html':m==='online'?'Character_Select_3D.html?mode=online':'Character_Select_3D.html?mode=ai',450)};
 C.forEach((c,j)=>{c.onmouseenter=()=>on(j);c.onclick=()=>pick(j)});
 const back=()=>{location.href='Title_Screen_3D.html'};document.getElementById('back').onclick=back;
 addEventListener('keydown',e=>{if(e.key==='ArrowRight')on(i+1);if(e.key==='ArrowLeft')on(i-1);if(e.key==='Enter')pick(i);if(e.key==='Escape')back()});

@@ -142,6 +142,76 @@ if (page.startsWith('Stake_Screen')) {
         setTimeout(() => VD.go(`Versus_Screen.html?mode=ai&stake=${amount}&p1=${me}&p2=${opp}`), 1400);
       } catch (e) { fail(e); }
     });
+  } else if (mode === 'online') {
+    // ---- Find a Match: the open public matches on-chain are the queue ----
+    oppLine.textContent = 'OPPONENT · SEARCHING';
+    st.textContent = 'Choose a stake · you will be paired with a fighter at the same stake';
+    let mine = null, searching = false;
+    const enterOnline = async (code, role) => {
+      setRoom({ code, role });
+      const f = await chain.fighters(chain.codeToId(code)).catch(() => ({}));
+      const opp = role === 'host' ? f.B : f.A, m = await chain.fetchMatch(chain.codeToId(code)).catch(() => null);
+      setOpp(opp, m && (role === 'host' ? m.playerB : m.playerA));
+      const q = new URLSearchParams({ p1: me, p2: opp || 'HAVOC', mode, stake: String(amount), room: code, role, next: 'Fight_HUD.html' });
+      window.stakeLocked(); setTimeout(() => VD.go('Versus_Screen.html?' + q), 1400);
+    };
+    const tryJoin = async (exclude) => {
+      for (const m of await chain.openPublicMatches(amount, exclude)) {
+        const code = chain.idToCode(m.id);
+        try {
+          st.textContent = 'Opponent found · approve the stake in your wallet…';
+          const sig = await chain.joinMatch(m.id, me);
+          VD.toast('MATCH FOUND', `Pot is ${+(amount * 2).toFixed(3)} SOL. <a href="${chain.explorer(sig)}" target="_blank" style="color:#f5c84b">View transaction</a>`, 'ok', 6000);
+          await enterOnline(code, 'guest'); return true;
+        } catch (e) {
+          if (chain.errKind(e) === 'rejected') throw e;
+          console.warn('[match] taken, trying the next one', e.message);   // someone else joined first
+        }
+      }
+      return false;
+    };
+    const waitForOpponent = async (code) => {
+      const id = chain.codeToId(code); searching = true; const t0 = Date.now();
+      lock.textContent = 'CANCEL SEARCH'; lock.disabled = false;
+      while (searching) {
+        const m = await chain.fetchMatch(id).catch(() => null);
+        if (m && m.joined) { searching = false; lock.textContent = 'LOCKED'; lock.disabled = true; return enterOnline(code, 'host'); }
+        const s = Math.floor((Date.now() - t0) / 1000);
+        st.textContent = `Searching for an opponent at ${amount} SOL… ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+        // two players opened a match at the same moment: the newer one cancels and joins the older
+        const older = (await chain.openPublicMatches(amount, chain.walletKey()).catch(() => [])).find(o => m && o.createdAt < m.createdAt);
+        if (older) {
+          searching = false; st.textContent = 'Found an earlier opponent · switching…';
+          try { await chain.cancelMatch(id); if (await tryJoin(chain.walletKey())) return; } catch (e) { console.warn(e); }
+          return fail(new Error('switch failed'));
+        }
+        await sleep(3000);
+      }
+    };
+    lock.addEventListener('click', async e => {
+      if (!searching) return;            // first click is the stake request (handled below)
+      e.stopImmediatePropagation(); searching = false;
+      st.textContent = 'Cancelling · refunding your stake…';
+      try { await chain.cancelMatch(chain.codeToId(mine)); VD.toast('SEARCH CANCELLED', 'Your stake was refunded.', 'info'); } catch (err) { console.error(err); }
+      VD.go('Mode_Select.html');
+    }, true);
+    addEventListener('stakeRequested', async () => {
+      if (busy) return; busy = true;
+      try {
+        await ensureWallet();
+        const sol = await chain.balance();
+        if (sol < amount + .01) { busy = false; return window.stakeError('funds'); }
+        lockAmount(amount);
+        st.textContent = 'Looking for an open match at ' + amount + ' SOL…';
+        if (await tryJoin(chain.walletKey())) return;
+        mine = chain.newPublicCode();
+        st.textContent = 'No one waiting · approve your stake to open a match…';
+        const sig = await chain.createMatch(chain.codeToId(mine), amount, me);
+        setRoom({ code: mine, role: 'host' });
+        VD.toast('STAKE LOCKED', `${amount} SOL is in escrow while we find you an opponent. <a href="${chain.explorer(sig)}" target="_blank" style="color:#f5c84b">View transaction</a>`, 'ok', 6000);
+        waitForOpponent(mine);
+      } catch (e) { fail(e); }
+    });
   } else if (mode !== 'friend' || !r) {
     lock.disabled = true;
     st.textContent = mode === 'online' ? 'Online staking opens when matchmaking goes live.' : 'Create or join a room first.';
