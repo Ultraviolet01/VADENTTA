@@ -38,4 +38,4 @@ window.stakeError=k=>{VD.error(k);st.className='st';st.textContent='Not locked. 
 window.stakeLocked=()=>{st.className='st ok';st.textContent='✓ Stake locked · entering arena';document.getElementById('lock').textContent='LOCKED';VD.toast('STAKE LOCKED','Your SOL is in escrow until the duel ends.','ok')};
 document.getElementById('lock').onclick=()=>{st.className='st';st.textContent='Signing stake transaction…';
  window.dispatchEvent(new CustomEvent('stakeRequested',{detail:{amount:v}}));};
-</script><script src="vendetta.js"></script><script type="module" src="js/flow.js"></script></body></html>
+</script><script src="vendetta.js"></script><script type="module" src="js/flow.js"></script><script src="js/audio.js"></script></body></html>

@@ -19,4 +19,4 @@ document.getElementById('cancel').onclick=()=>{dispatchEvent(new CustomEvent('ma
 window.setOnline=n=>document.getElementById('on').textContent=n;
 window.matchFound=name=>{clearInterval(tm);document.getElementById('t').textContent='OPPONENT FOUND';document.getElementById('s').textContent=(name||'A CHALLENGER')+' ACCEPTS · CHOOSE YOUR FIGHTER';VD.toast('MATCH FOUND',(name||'A challenger')+' is ready.','ok');setTimeout(()=>VD.go('Character_Select_3D.html?mode=online'),1400)};
 addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('cancel').click()});
-</script></body></html>
+</script><script src="js/audio.js"></script></body></html>

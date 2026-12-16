@@ -108,6 +108,35 @@ game.simulate = (dt) => {
 };
 const match = game.match = new Match(game);
 game.onReady = () => match.start();
+
+// ---- Sound (js/audio.js). Missing files are skipped, so this is safe before the sounds exist.
+const SND = window.VDAudio || { play() {}, music() {}, preload() {} };
+const WEAPON = { VIPER: 'dagger', HAVOC: 'punch', SIREN: 'spear' };
+const POWER_SND = { dustBlind: 'viper_dust', bladeDash: 'viper_bladedash', lightning: 'havoc_lightning', stunWave: 'havoc_stunwave', heal: 'siren_heal', shield: 'siren_shield_up' };
+const HIT_SND = { VIPER: 'hit_blade', HAVOC: 'hit_light', SIREN: 'hit_spear' };
+const voice = (f, line, chance = 1) => { if (Math.random() < chance) SND.play(f.def.name.toLowerCase() + '_' + line, { vol: .9 }); };
+fighters.forEach(f => {
+  f.onAttack = mv => {
+    SND.play(mv.bone === 'RightFoot' ? 'whoosh_kick' : 'whoosh_' + WEAPON[f.def.name], { vol: mv.heavy ? 1 : .75 });
+    voice(f, mv.heavy ? 'heavy' : 'attack', mv.heavy ? .9 : .4);
+  };
+});
+combat.onEvent = (type, d) => {
+  if (type === 'hit' || type === 'ko') {
+    SND.play(d.heavy ? 'hit_heavy' : HIT_SND[d.att.def.name] || 'hit_light', { vol: d.heavy ? 1 : .85 });
+    if (d.att.combo > 1) SND.play('combo_tick', { vol: .5, rate: 1 + .06 * Math.min(d.att.combo, 8), jitter: 0 });
+    if (type === 'ko') { SND.play('ko_slam'); voice(d.def, 'ko'); setTimeout(() => SND.play('body_fall'), 650); }
+    else voice(d.def, 'hurt', d.heavy ? .8 : .35);
+  } else if (type === 'block') SND.play(d.def.def.name === 'HAVOC' ? 'block_arm' : 'block_metal', { vol: .8 });
+  else if (type === 'absorb') SND.play(d.def.shieldHp > 0 ? 'siren_shield_hit' : 'siren_shield_break');
+  else if (type === 'power') SND.play(POWER_SND[d.id]);
+};
+match.onEvent = (type) => {
+  if (type === 'round') SND.play('round_bell', { jitter: 0 });
+  else if (type === 'fight') SND.play('fight_stinger', { jitter: 0 });
+  else if (type === 'end') { SND.music(null); const w = match.result && match.result.winner; if (w) setTimeout(() => SND.play(w.toLowerCase() + '_win'), 500); }
+};
+if (sessionStorage.getItem('vd.capture') !== '1') SND.music(arenaId === 'stormforge' ? 'fight_stormforge' : 'fight_sandtemple');
 game.step = (dt) => match.step(dt);
 
 /** Leave for Victory / Defeat with the match result (from P1's point of view). */

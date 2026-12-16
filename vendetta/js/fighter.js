@@ -98,6 +98,7 @@ export class Fighter {
     this.attack = { key, mv, next: 0, lunge: mv.lunge };
     this.setState('attack');
     this.play(mv.clip, { loop: false, speed: mv.speed, restart: true, fade: .08 });
+    if (this.onAttack) this.onAttack(mv);
     return true;
   }
 
