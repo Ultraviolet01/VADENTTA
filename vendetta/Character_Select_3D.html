@@ -11,6 +11,8 @@ canvas{display:block}
 .top .ln{width:240px;height:2px;margin:10px auto 0;background:linear-gradient(90deg,transparent,var(--ember),transparent)}
 .brand{position:absolute;top:7.6vh;left:3vw;font-family:Cinzel;font-weight:900;font-size:22px;letter-spacing:.12em;background:linear-gradient(#fff4e0,#f5c84b 50%,#a8743a);-webkit-background-clip:text;color:transparent}
 .panel{position:absolute;right:5vw;top:50%;transform:translateY(-54%);width:min(34vw,540px)}
+/* fix: keep the info panel above the fighter thumbnails on shorter screens */
+.panel{top:auto;transform:none;bottom:calc(9vh + 128px);transform-origin:100% 100%}
 .idx{letter-spacing:.35em;font-weight:700;color:var(--c);font-size:16px}
 .nm{font-family:Cinzel;font-weight:900;font-size:clamp(56px,6.6vw,124px);line-height:.95;margin:6px 0;text-shadow:0 0 40px color-mix(in srgb,var(--c) 50%,transparent);animation:in .5s both}
 @keyframes in{from{opacity:0;transform:translateX(30px);letter-spacing:.2em}}
@@ -131,4 +133,7 @@ const clk=new THREE.Clock();let t=0;
  bolt.material.opacity*=.85;rimL.intensity+=(90-rimL.intensity)*.15;
  bgU.t.value=t;bgU.dim.value+=((bgU.mode.value<.5?.5:.68)-bgU.dim.value)*.05;bgU.flash.value*=.86;bgP.position.x=-cam.position.x*.15;
  comp.render()})();
-</script></body></html>
+</script><script>/* fix: shrink the info panel to fit between the title and the fighter thumbnails */
+(()=>{const fit=()=>{const p=document.querySelector('.panel'),k=document.getElementById('pick');if(!p||!k)return;p.style.transform='none';
+const room=k.getBoundingClientRect().top-24-innerHeight*.14,h=p.offsetHeight;p.style.transform=h>room?`scale(${Math.max(.55,room/h)})`:'none'};
+addEventListener('resize',fit);addEventListener('load',fit);new MutationObserver(fit).observe(document.querySelector('.panel'),{childList:true,subtree:true,characterData:true});setTimeout(fit,500)})()</script></body></html>
