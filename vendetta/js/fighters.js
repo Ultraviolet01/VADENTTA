@@ -27,7 +27,7 @@ export const FIGHTERS = {
     },
     powers: {
       q: { id: 'dustBlind', name: 'DUST BLIND', cd: 5, cast: 'Withdrawing Sword', castSpeed: 2 },
-      e: { id: 'bladeDash', name: 'BLADE DASH', cd: 7, cast: 'Stabbing', castSpeed: 2.2, dmg: 12 },
+      e: { id: 'bladeDash', name: 'BLADE DASH', cd: 7.5, cast: 'Stabbing', castSpeed: 2.2, dmg: 12 },
     },
   },
   HAVOC: {

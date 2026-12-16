@@ -103,7 +103,7 @@ export class Arena {
   /** Keep an x inside the arena bounds (with a body-width margin). */
   clampX(x, margin = 0.5) { return Math.min(this.boundR - margin, Math.max(this.boundL + margin, x)); }
 
-  shake(amp = .08, t = .18) { this.shakeAmp = Math.max(this.shakeAmp, amp); this.shakeT = Math.max(this.shakeT, t); }
+  shake(amp = .08, t = .18) { this.shakeAmp = Math.max(this.shakeAmp, amp); this.shakeT = Math.max(this.shakeT, t); this.shakeDur = this.shakeT; }
 
   /** Lightning flash for Stormforge's blue lights (3x for ~120 ms). */
   flash() { this.flashT = .12; }
@@ -118,7 +118,9 @@ export class Arena {
     c.position.set(b.x + this.camX, b.y + this.camZoom * .08, Math.max(MIN_CAM_Z, b.z + this.camZoom));
     if (this.shakeT > 0) {
       this.shakeT -= dt;
-      c.position.x += (Math.random() - .5) * this.shakeAmp; c.position.y += (Math.random() - .5) * this.shakeAmp;
+      // smooth, decaying shake (layered sines) instead of a random jump every frame
+      const k = Math.max(0, this.shakeT / (this.shakeDur || .2)), A = this.shakeAmp * k * k * .6;
+      c.position.x += Math.sin(t * 73) * A + Math.sin(t * 41) * A * .5; c.position.y += Math.sin(t * 59 + 1) * A;
       if (this.shakeT <= 0) this.shakeAmp = 0;
     }
 

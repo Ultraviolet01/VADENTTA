@@ -16,7 +16,7 @@ export class Match {
     const g = this.g, [a, b] = g.fighters;
     this.round++; this.timer = ROUND_TIME; this.state = 'intro'; this.t = 0;
     g.combat.clear(); g.fighting = false;
-    a.reset(g.arena.spawn1.x); b.reset(g.arena.spawn2.x); a.face(b); b.face(a);
+    a.reset(g.arena.spawn1.x); b.reset(g.arena.spawn2.x); a.face(b); b.face(a); a.turn(1); b.turn(1);
     HUD.round(this.round); HUD.timer(this.timed ? ROUND_TIME : '∞'); HUD.combo(1, 0); HUD.combo(2, 0);
     const last = this.wins[0] === 1 && this.wins[1] === 1;
     VD.brand(last ? 'FINAL ROUND' : 'ROUND ' + this.round, 'FIGHT', 1300);

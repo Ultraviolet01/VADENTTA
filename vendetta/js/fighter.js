@@ -19,6 +19,9 @@ export class Fighter {
     this.blindT = 0; this.shieldHp = 0; this.shieldT = 0; this.invulnT = 0;
     this.combo = 0; this.stats = { hits: 0, bestCombo: 0, powers: 0, dmgTaken: 0 };
     this.hitIdx = 0;
+    this.vx = 0;          // smoothed walk velocity
+    this.slide = 0;       // knockback still to travel (m), eased out over a few frames
+    this.faceDir = side === 1 ? 1 : -1; this.turnT = 0;
   }
 
   async load(scene) {
@@ -37,13 +40,13 @@ export class Fighter {
 
   get x() { return this.root.position.x; }
   set x(v) { this.root.position.x = v; }
-  get facing() { return this.root.rotation.y > 0 ? 1 : -1; }   // +1 faces +X
+  get facing() { return this.faceDir; }   // +1 faces +X (logical; the model turns smoothly toward it)
 
   /** Find each attack's strike frames by sampling the clip: the moments the strike
    *  bone reaches furthest forward of the hips. Also measures natural reach. */
   calibrate() {
     const tmp = new THREE.AnimationMixer(this.model);
-    this.root.rotation.y = Math.PI / 2; this.root.updateMatrixWorld(true);
+    this.root.rotation.y = Math.PI / 2; this.faceDir = 1; this.root.updateMatrixWorld(true);
     for (const [key, mv] of Object.entries(this.def.moves)) {
       const clip = this.clips[mv.clip], bone = this.bones[mv.bone], hips = this.bones.Hips;
       if (!clip || !bone) { console.warn('missing', mv.clip, mv.bone); continue; }
@@ -81,13 +84,20 @@ export class Fighter {
     a.play(); this.action = a; return a;
   }
 
-  face(opp) { this.root.rotation.y = opp.x >= this.x ? Math.PI / 2 : -Math.PI / 2; }
+  face(opp) { this.faceDir = opp.x >= this.x ? 1 : -1; }
+  turn(dt) {   // ease the model's yaw toward the logical facing (~0.08 s turn)
+    const want = this.faceDir * Math.PI / 2, r = this.root.rotation;
+    r.y += (want - r.y) * (1 - Math.exp(-dt * 45));
+    if (Math.abs(want - r.y) < .01) r.y = want;
+  }
 
   canAct() { return ['idle', 'walk', 'back', 'block'].includes(this.state); }
 
   setState(s) { this.state = s; this.t = 0; }
 
   reset(x) {
+    this.vx = 0; this.slide = 0;
+    this.faceDir = this.side === 1 ? 1 : -1; this.root.rotation.y = this.faceDir * Math.PI / 2;
     this.hp = 100; this.x = x; this.cd.q = this.cd.e = 0; this.blindT = this.shieldT = this.shieldHp = this.invulnT = 0;
     this.combo = 0; this.attack = null; this.ctrl = {}; this.setState('idle');
     this.play(this.def.clips.idle, { speed: this.def.idleSpeed, restart: true, fade: 0 });
@@ -125,12 +135,15 @@ export class Fighter {
         if (C.dash) { this.consumed = true; this.startDash(C.right ? 1 : C.left ? -1 : toOpp); break; }
         if (C.attack && this.startAttack(C.attack)) { this.consumed = true; break; }
         const dir = (C.right ? 1 : 0) - (C.left ? 1 : 0);
+        const fwd = dir === toOpp;
+        const target = dir * D.walk * (fwd || D.range ? 1 : .8);   // zoners back-pedal at full speed
+        this.vx += (target - this.vx) * (1 - Math.exp(-dt * 26));   // ease in/out instead of instant start/stop
+        this.x += this.vx * dt;
         if (dir) {
-          const fwd = dir === toOpp;
-          this.x += dir * D.walk * (fwd || D.range ? 1 : .8) * dt;   // zoners back-pedal at full speed
           const s = fwd ? 'walk' : 'back';
-          if (this.state !== s) { this.setState(s); this.play(fwd ? D.clips.walk : D.clips.back, { speed: 1.15 }); }
-        } else if (this.state !== 'idle') { this.setState('idle'); this.play(D.clips.idle, { speed: D.idleSpeed }); }
+          if (this.state !== s) { this.setState(s); this.play(fwd ? D.clips.walk : D.clips.back, { speed: 1.15, fade: .16 }); }
+          if (this.action) this.action.timeScale = 1.15 * Math.max(.35, Math.abs(this.vx) / D.walk);   // feet match the speed
+        } else if (this.state !== 'idle') { this.setState('idle'); this.play(D.clips.idle, { speed: D.idleSpeed, fade: .2 }); }
         break;
       }
       case 'attack': {
@@ -150,6 +163,12 @@ export class Fighter {
           const base = p.clone(); p.x += this.facing * mv.ext;
           events.push({ mv, point: p, base });   // weapon = segment base → point
         }
+        // recovery cancel: if the attack made contact (hit or blocked), a new attack or a roll can cut its recovery short;
+        // whiffs keep their full recovery so missing stays punishable
+        if (a.connected && a.next >= mv.hits.length && tt > last + .1) {
+          if (C.dash) { this.consumed = true; this.startDash(C.right ? 1 : C.left ? -1 : toOpp); break; }
+          if (C.attack && C.attack !== a.key && this.startAttack(C.attack)) { this.consumed = true; break; }
+        }
         if (tt >= act.getClip().duration * mv.end || !act.isRunning()) this.toIdle();
         break;
       }
@@ -164,6 +183,10 @@ export class Fighter {
       case 'hit': case 'stun': if (this.t >= this.stunDur) this.toIdle(); break;
     }
 
+    if (this.state !== 'idle' && this.state !== 'walk' && this.state !== 'back') this.vx = 0;
+    // knockback: travel the queued push over ~0.15 s instead of jumping there in one frame
+    if (this.slide) { const s = this.slide * (1 - Math.exp(-dt * 20)); this.x += s; this.slide -= s; if (Math.abs(this.slide) < .002) this.slide = 0; }
+    this.turn(dt);
     // stay in the arena and out of the other fighter (rolls may pass through)
     if (this.state !== 'dash' && opp.state !== 'dash' && Math.abs(opp.x - this.x) < MIN_GAP) {
       const push = (MIN_GAP - Math.abs(opp.x - this.x)) / 2, s = Math.sign(this.x - opp.x) || -toOpp;
@@ -178,7 +201,7 @@ export class Fighter {
 
   startDash(dir) {
     this.dash = { dir, x0: this.x, t: 0, dur: .75 };
-    this.root.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+    this.faceDir = dir > 0 ? 1 : -1;
     this.invulnT = .55; this.setState('dash');
     this.play(this.def.clips.dash, { loop: false, speed: this.clips[this.def.clips.dash].duration / .75, restart: true, fade: .06 });
   }
@@ -195,7 +218,7 @@ export class Fighter {
   takeHit(dmg, { heavy = false, stun = .35, unblockable = false, push = .35, dir = 1 } = {}) {
     if (this.state === 'ko') return 'none';
     if (this.blocking && !unblockable) {
-      this.hp = Math.max(1, this.hp - dmg * .15); this.x += dir * push * .6;
+      this.hp = Math.max(1, this.hp - dmg * .15); this.slide += dir * push * .6;
       return 'blocked';
     }
     if (this.shieldHp > 0) {
@@ -203,7 +226,7 @@ export class Fighter {
       if (this.shieldHp <= 0) this.shieldT = 0;
       if (dmg <= 0) return 'absorbed';
     }
-    this.hp = Math.max(0, this.hp - dmg); this.stats.dmgTaken += dmg; this.x += dir * push;
+    this.hp = Math.max(0, this.hp - dmg); this.stats.dmgTaken += dmg; this.slide += dir * push;
     this.attack = null;
     if (this.hp <= 0) { this.setState('ko'); this.play(this.def.clips.ko, { loop: false, fade: .08, restart: true }); return 'ko'; }
     this.setState('hit'); this.stunDur = stun + (heavy ? .25 : 0);

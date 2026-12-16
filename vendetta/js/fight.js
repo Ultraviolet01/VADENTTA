@@ -58,12 +58,18 @@ if (P.get('fx') !== 'low') {
   composer.addPass(bloomPass); composer.addPass(new OutputPass());
 }
 let slow = 0;
+// Adaptive quality: when frames run slow for a while, first lower the render resolution,
+// then turn bloom off, then lower resolution again, so the fight stays fluid. ?fx=high disables this.
+const QUALITY = [() => setRatio(Math.min(devicePixelRatio, 1.25)), () => setRatio(1),
+  () => { if (composer) { composer.dispose(); composer = null; } }, () => setRatio(.8)];
+let qStep = 0;
+function setRatio(r) { renderer.setPixelRatio(r); resize(); }
 function draw(dt) {
-  if (composer) {
-    composer.passes[0].camera = arena.camera; composer.render(dt);
-    slow = dt > 1 / 38 ? slow + dt : Math.max(0, slow - dt * .5);
-    if (slow > 4 && P.get('fx') !== 'high') { composer.dispose(); composer = null; console.info('bloom off: low frame rate'); }
-  } else renderer.render(scene, arena.camera);
+  if (composer) { composer.passes[0].camera = arena.camera; composer.render(dt); }
+  else renderer.render(scene, arena.camera);
+  if (P.get('fx') === 'high' || qStep >= QUALITY.length) return;
+  slow = dt > 1 / 45 ? slow + dt : Math.max(0, slow - dt * .5);
+  if (slow > 2) { QUALITY[qStep++](); slow = 0; console.info('quality step', qStep); }
 }
 
 function resize() {
