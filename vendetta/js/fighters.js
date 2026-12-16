@@ -69,7 +69,7 @@ export const FIGHTERS = {
     },
     powers: {
       q: { id: 'heal', name: 'HEALING WAVE', cd: 11, cast: 'Staff Idle', castSpeed: 3, heal: 13 },
-      e: { id: 'shield', name: 'WATER SHIELD', cd: 10, cast: 'Center Block', castSpeed: 1.5, absorb: 25, time: 4 },
+      e: { id: 'shield', name: 'WATER SHIELD', cd: 10, cast: 'Center Block', castSpeed: 1.5, absorb: 20, time: 4 },
     },
   },
 };
