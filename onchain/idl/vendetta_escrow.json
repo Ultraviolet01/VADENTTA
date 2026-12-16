@@ -1165,6 +1165,78 @@
       ]
     },
     {
+      "name": "sync",
+      "docs": [
+        "Ephemeral Rollup (zero fee, session key): a player's live input/state packet for a",
+        "head-to-head fight. Each side writes its own box; the other side's client reads it",
+        "(account subscription) and drives the opponent with it. Older packets are ignored."
+      ],
+      "discriminator": [
+        4,
+        219,
+        40,
+        164,
+        21,
+        157,
+        189,
+        88
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "game",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  116,
+                  99,
+                  104
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "game.match_id",
+                "account": "Match"
+              }
+            ]
+          }
+        },
+        {
+          "name": "magic_program",
+          "address": "Magic11111111111111111111111111111111111111"
+        },
+        {
+          "name": "magic_context",
+          "writable": true,
+          "address": "MagicContext1111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "seq",
+          "type": "u32"
+        },
+        {
+          "name": "data",
+          "type": {
+            "array": [
+              "u8",
+              24
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "withdraw_house",
       "docs": [
         "Deploy wallet: take SOL out of the house pool (it always keeps its rent)."
@@ -1475,6 +1547,32 @@
           {
             "name": "log_hash",
             "type": "u64"
+          },
+          {
+            "name": "seq_a",
+            "type": "u32"
+          },
+          {
+            "name": "seq_b",
+            "type": "u32"
+          },
+          {
+            "name": "box_a",
+            "type": {
+              "array": [
+                "u8",
+                24
+              ]
+            }
+          },
+          {
+            "name": "box_b",
+            "type": {
+              "array": [
+                "u8",
+                24
+              ]
+            }
           }
         ]
       }

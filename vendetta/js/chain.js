@@ -26,7 +26,7 @@ const DISC = {
   cancel_match: [142, 136, 247, 45, 92, 112, 180, 83], delegate_match: [30, 116, 9, 69, 147, 61, 133, 238],
   report_result: [195, 187, 161, 107, 75, 154, 102, 183], expire_match: [147, 238, 215, 217, 165, 172, 145, 23],
   settle: [175, 42, 185, 87, 144, 131, 102, 212], claim_forfeit: [42, 69, 137, 86, 190, 158, 173, 17], Match: [236, 63, 169, 38, 15, 56, 196, 162],
-  log_move: [194, 106, 64, 200, 245, 17, 106, 200], create_ai_match: [170, 120, 124, 88, 236, 220, 206, 82], settle_ai: [88, 126, 47, 27, 250, 116, 237, 249],
+  log_move: [194, 106, 64, 200, 245, 17, 106, 200], sync: [4, 219, 40, 164, 21, 157, 189, 88], create_ai_match: [170, 120, 124, 88, 236, 220, 206, 82], settle_ai: [88, 126, 47, 27, 250, 116, 237, 249],
 };
 export const AI_MAX = 1;   // SOL, must match the program's AI_MAX_STAKE
 export const MV = { ATTACK: 0, HIT: 1, BLOCK: 2, POWER: 3, HEAL: 4 };
@@ -208,6 +208,44 @@ export function logMove(id, actor, kind, value = 0) {
   tx.feePayer = kp.publicKey; tx._kp = kp; queue.push(tx); pump();
 }
 export const movesPending = () => queue.length + (pumping ? 1 : 0);
+
+// ---------------- head-to-head netcode (rollup) ----------------
+// Each player writes a 24-byte packet (inputs + own position, host adds HP) into its box on
+// the delegated match account; the other player subscribes to the account and reads it.
+// Sends are latest-wins: if one is in flight, only the newest packet waits behind it.
+const SYNC_OFF = { seqA: 215, seqB: 219, boxA: 223, boxB: 247 };
+let syncSeq = 1, syncBusy = false, syncNext = null; export const syncStats = { sent: 0, failed: 0, rtt: 0 };
+async function syncPump(id) {
+  if (syncBusy) return; syncBusy = true;
+  while (syncNext) {
+    const data = syncNext; syncNext = null;
+    const kp = session(id), { game } = matchPdas(id);
+    try {
+      if (!erHash || Date.now() - erHashAt > 20000) { erHash = (await er.getLatestBlockhash('confirmed')).blockhash; erHashAt = Date.now(); }
+      const tx = new Transaction().add(ix('sync', [[kp.publicKey, 1, 1], [game, 0, 1], [CFG.magicProgram, 0, 0], [CFG.magicContext, 0, 1]], [le32(syncSeq++), data]));
+      tx.feePayer = kp.publicKey; tx.recentBlockhash = erHash; tx.sign(kp);
+      const t0 = performance.now();
+      await er.sendRawTransaction(tx.serialize(), { skipPreflight: true });
+      syncStats.rtt = performance.now() - t0; syncStats.sent++;
+    } catch (e) { syncStats.failed++; }
+  }
+  syncBusy = false;
+}
+export function syncSend(id, bytes24) { syncNext = bytes24; syncPump(id); }
+/** Call cb(box, seq) whenever the other side's box changes. side = this player's side (1|2). */
+export function syncListen(id, side, cb) {
+  const { game } = matchPdas(id); let last = 0, stop = false;
+  const read = d => {
+    d = d instanceof Uint8Array ? d : new Uint8Array(d); if (d.length < SYNC_OFF.boxB + 24) return;
+    const v = new DataView(d.buffer, d.byteOffset);
+    const seq = v.getUint32(side === 1 ? SYNC_OFF.seqB : SYNC_OFF.seqA, true);
+    if (seq > last) { last = seq; cb(d.slice(side === 1 ? SYNC_OFF.boxB : SYNC_OFF.boxA).subarray(0, 24), seq); }
+  };
+  let sub = null;
+  try { sub = er.onAccountChange(game, info => read(info.data), 'processed'); } catch (e) {}
+  (async () => { while (!stop) { try { const i = await er.getAccountInfo(game, 'processed'); if (i) read(i.data); } catch (e) {} await new Promise(r => setTimeout(r, 120)); } })();
+  return () => { stop = true; if (sub != null) er.removeAccountChangeListener(sub).catch(() => {}); };
+}
 export function cancelMatch(id) {
   const me = walletKey(), { game, vault } = matchPdas(id);
   return sendTx(base, [ix('cancel_match', [[me, 1, 1], [game, 0, 1], [vault, 0, 1]])]);

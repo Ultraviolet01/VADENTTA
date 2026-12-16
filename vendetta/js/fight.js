@@ -87,7 +87,8 @@ game.controllers[0] = new KeyboardController(fighters[0]);
 // until that exists those modes also fight the AI (and say so).
 game.controllers[1] = new AIController(fighters[1], fighters[0], combat, P.get('diff') || 'normal');
 if (P.get('demo')) game.controllers[0] = new AIController(fighters[0], fighters[1], combat, P.get('diff') || 'normal');   // attract/demo mode: AI vs AI
-if (mode !== 'ai') setTimeout(() => VD.toast('PRACTICE OPPONENT', 'Live opponents are not connected yet — this fight is against the AI.', 'info', 6000), 2500);
+const pvpRoom = mode === 'friend' && stake > 0 ? JSON.parse(sessionStorage.getItem('vd.room') || 'null') : null;
+if (mode !== 'ai' && !pvpRoom) setTimeout(() => VD.toast('PRACTICE OPPONENT', 'No room joined — this fight is against the AI.', 'info', 6000), 2500);
 
 let shown = [];
 function syncHUD() {
@@ -114,7 +115,14 @@ game.simulate = (dt) => {
   syncHUD();
 };
 const match = game.match = new Match(game);
-game.onReady = () => match.start();
+// Head-to-head: the round starts only once both players are in the arena (js/net.js).
+let netReady = null, netGo;
+if (pvpRoom) netReady = new Promise(r => netGo = r);
+game.onReady = () => {
+  if (!netReady) return match.start();
+  HUD.loading(1); VD.toast('WAITING FOR YOUR OPPONENT', 'Connecting through the MagicBlock rollup…', 'info', 5000);
+  netReady.then(() => match.start());
+};
 
 // ---- Sound (js/audio.js). Missing files are skipped, so this is safe before the sounds exist.
 const SND = window.VDAudio || { play() {}, music() {}, preload() {} };
@@ -174,11 +182,16 @@ if (aiStake || liveRoom) (async () => {
   try {
     const [chain, { startLive }] = await Promise.all([import('./chain.js'), import('./live.js')]);
     if (aiStake) { startLive(game, BigInt(aiStake.id), { ai: true }); return; }
-    const id = chain.codeToId(liveRoom.code);
+    const id = chain.codeToId(liveRoom.code), side = liveRoom.role === 'host' ? 1 : 2;
     await chain.connect(true).catch(() => {});
     const m = await chain.fetchMatch(id).catch(() => null);
-    if (m && !m.delegated && m.statusName === 'LOCKED') await chain.delegateMatch(id).catch(() => {});   // the other player may beat us to it
-    startLive(game, id, { ai: false, mySide: liveRoom.role === 'host' ? 1 : 2 });
+    // the host hands the match to the rollup (one wallet signature); the guest waits for it
+    if (side === 1 && m && !m.delegated && m.statusName === 'LOCKED') await chain.delegateMatch(id).catch(e => console.warn('[delegate]', e));
+    for (let i = 0; i < 90 && !(await chain.er.getAccountInfo(chain.matchPdas(id).game).catch(() => null)); i++) await new Promise(r => setTimeout(r, 1000));
+    const { startNet } = await import('./net.js');
+    const net = startNet(game, id, side);
+    startLive(game, id, { ai: false, mySide: side });
+    net.ready.then(() => netGo && netGo());
   } catch (e) { console.warn('[live]', e); }
 })();
 

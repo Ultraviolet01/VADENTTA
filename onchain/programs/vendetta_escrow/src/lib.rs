@@ -290,6 +290,24 @@ pub mod vendetta_escrow {
         Ok(())
     }
 
+    /// Ephemeral Rollup (zero fee, session key): a player's live input/state packet for a
+    /// head-to-head fight. Each side writes its own box; the other side's client reads it
+    /// (account subscription) and drives the opponent with it. Older packets are ignored.
+    pub fn sync(ctx: Context<LogMove>, seq: u32, data: [u8; 24]) -> Result<()> {
+        let m = &mut ctx.accounts.game;
+        require!(m.status == Status::Locked as u8, VdError::BadStatus);
+        require!(m.mode == MODE_PVP, VdError::WrongMode);
+        let k = ctx.accounts.signer.key();
+        if k == m.session_a || k == m.player_a {
+            if seq > m.seq_a { m.seq_a = seq; m.box_a = data; }
+        } else if k == m.session_b || k == m.player_b {
+            if seq > m.seq_b { m.seq_b = seq; m.box_b = data; }
+        } else {
+            return err!(VdError::NotAPlayer);
+        }
+        Ok(())
+    }
+
     /// Deploy wallet: create the house pool that backs AI matches, naming the referee key.
     /// Fund it with a plain SOL transfer to the house PDA.
     pub fn init_house(ctx: Context<InitHouse>, referee: Pubkey) -> Result<()> {
@@ -433,6 +451,11 @@ pub struct Match {
     pub dmg_b: u32,
     pub decided_at: i64,
     pub log_hash: u64,
+    // ---- live netcode (v4): each player's latest input/state packet, read by the other ----
+    pub seq_a: u32,
+    pub seq_b: u32,
+    pub box_a: [u8; 24],
+    pub box_b: [u8; 24],
 }
 
 impl Match {
@@ -450,6 +473,10 @@ impl Match {
         self.dmg_b = 0;
         self.decided_at = 0;
         self.log_hash = 0xcbf29ce484222325;
+        self.seq_a = 0;
+        self.seq_b = 0;
+        self.box_a = [0; 24];
+        self.box_b = [0; 24];
     }
 }
 
