@@ -17,6 +17,7 @@ export class RemoteController {
     if (code >= 1 && code <= 5) this.buf = { attack: ATTACKS[code - 1] };
     else if (code === 6 || code === 7) this.buf = { power: code === 6 ? 'q' : 'e' };
     else if (code === 8) this.dash = true;
+    else if (code === 9) this.buf = { power: 'r' };
     this.bufT = BUFFER;
   }
   update(dt) {
@@ -37,7 +38,7 @@ export function startNet(game, id, side) {
   const upd = local.update.bind(local);
   local.update = dt => {
     upd(dt);
-    if (local.buf && local.buf !== lastBuf) { evSeq = (evSeq + 1) & 255; evCode = local.buf.attack ? ATTACKS.indexOf(local.buf.attack) + 1 : local.buf.power === 'q' ? 6 : 7; }
+    if (local.buf && local.buf !== lastBuf) { evSeq = (evSeq + 1) & 255; evCode = local.buf.attack ? ATTACKS.indexOf(local.buf.attack) + 1 : local.buf.power === 'q' ? 6 : local.buf.power === 'r' ? 9 : 7; }
     if (local.dash && !lastDash) { evSeq = (evSeq + 1) & 255; evCode = 8; }
     lastBuf = local.buf; lastDash = local.dash;
   };

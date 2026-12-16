@@ -4,7 +4,7 @@
 // the winner itself the moment a side takes 2 rounds and sends the match back to Solana.
 import * as chain from './chain.js';
 
-const POWER_IDX = { dustBlind: 0, bladeDash: 1, lightning: 2, stunWave: 3, heal: 4, shield: 5 };
+const POWER_IDX = { dustBlind: 0, bladeDash: 1, lightning: 2, stunWave: 3, heal: 4, shield: 5, lastBreath: 6 };
 
 /** @param game  fight.js game object; @param id match id (BigInt/string)
  *  @param opt.ai  true: this client logs both sides; @param opt.mySide 1|2 (PvP: host = 1) */

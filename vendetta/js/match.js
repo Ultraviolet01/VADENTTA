@@ -36,7 +36,7 @@ export class Match {
     } else if (this.state === 'over' && this.t > 3) {
       if (Math.max(...this.wins) >= WINS_NEEDED) this.finish();
       else this.nextRound();
-    } else if (this.state === 'done' && this.t > 3.2 && !this.left) { this.left = true; g.leave(this.result); }
+    } else if (this.state === 'done' && this.t > (this.hold || 3.2) && !this.left) { this.left = true; g.leave(this.result); }
   }
 
   endRound(how) {

@@ -1,7 +1,7 @@
 // Keyboard controller for player 1. Writes intents into fighter.ctrl each frame.
 // A/D walk, SPACE dash roll, L block, J light, U combo, I thrust/cross, K kick, O heavy, Q/E powers.
 const ATTACK = { KeyJ: 'light', KeyU: 'combo', KeyI: 'thrust', KeyK: 'kick', KeyO: 'heavy' };
-const POWER = { KeyQ: 'q', KeyE: 'e' };
+const POWER = { KeyQ: 'q', KeyE: 'e', KeyF: 'r' };   // F: Last Breath (once per match, under 30 HP)
 const BUFFER = .2;   // seconds a pressed attack/power waits for the fighter to be free
 
 export class KeyboardController {

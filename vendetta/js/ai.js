@@ -47,6 +47,9 @@ export class AIController {
     // 2. block when the opponent is swinging close by
     if (opp.state === 'attack' && dist < 2.2 && r < L.block) { this.hold({ block: true }, .45 + Math.random() * .3); return; }
 
+    // 2b. Last Breath when nearly beaten and in reach
+    if (me.hp < 30 && !me.lbUsed && dist < 4.5 && Math.random() < .5) { this.plan.power = 'r'; return; }
+
     // 3. powers
     const ready = k => P[k] && me.cd[k] <= 0;
     for (const k of ['q', 'e']) {

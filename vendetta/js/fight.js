@@ -97,6 +97,9 @@ function syncHUD() {
     if (shown[i] !== hp) { HUD.health(i + 1, hp); shown[i] = hp; }
     for (const k of ['q', 'e']) HUD.cooldown(k + (i + 1), f.cd[k] / f.def.powers[k].cd);
   });
+  // Last Breath: tell the player once per match the moment it unlocks
+  const me = fighters[0];
+  if (game.fighting && !me.lbUsed && !me.lbTold && me.hp > 0 && me.hp < 30) { me.lbTold = true; VD.toast('LAST BREATH READY', 'Press F: one lunging strike, once per match. Refunded if it misses.', 'ok', 4500); }
 }
 
 /** One simulation frame. Controllers → powers → fighters → strikes → HUD. */
@@ -175,6 +178,30 @@ match.onEvent = (type) => {
 if (sessionStorage.getItem('vd.capture') !== '1') SND.music(arenaId === 'stormforge' ? 'fight_stormforge' : 'fight_sandtemple');
 game.step = (dt) => match.step(dt);
 
+// ---- Vendetta Seal: after winning the match, press F in the moment after the KO
+// to seal it with your fighter's signature strike (shown on the result screen).
+const SEAL = { VIPER: 0xffb347, HAVOC: 0x88bbff, SIREN: 0x3fd6e0 };
+match.onEvent = (prev => (type, d) => {
+  prev(type, d);
+  if (type === 'end' && d && d.p1Won && !P.get('demo')) setTimeout(() => { if (match.state === 'done' && !match.left) VD.toast('SEAL THE VENDETTA', 'Press F now.', 'ok', 2200); }, 600);
+})(match.onEvent);
+addEventListener('keydown', e => {
+  if (e.code !== 'KeyF' || match.state !== 'done' || !match.result || !match.result.p1Won || match.result.sealed || match.left) return;
+  const [w, l] = fighters, col = SEAL[w.def.name] || 0xff3b2a, dir = Math.sign(l.x - w.x) || 1;
+  match.result.sealed = true; match.hold = match.t + 2.6;
+  w.attack = null; w.setState('idle'); w.cast(w.def.powers.e.cast, w.def.powers.e.castSpeed, .7);
+  const at = new THREE.Vector3(l.x, 1.1, 0);
+  combat.vfx.speedTrail(w, dir, col, .2);
+  combat.later(.2, () => {
+    if (w.def.name === 'HAVOC') combat.bolt(l.x);
+    else if (w.def.name === 'SIREN') { combat.cloud(at, col, 1.6, 1.4); combat.vfx.shockwave(new THREE.Vector3(l.x, .02, 0), col, 3.5); }
+    else { combat.vfx.slash(at, dir, col); combat.vfx.slash(at.clone().setY(1.5), -dir, col); combat.vfx.dust(at, dir); }
+    combat.vfx.flare(at, col, 3, .3); combat.vfx.streaks(at, col, 40, 9, .5, 1.6);
+    arena.flash(); arena.shake(.18, .4); SND.play('ko_slam', { jitter: 0 });
+    VD.brand('VENDETTA', 'SEALED', 1800);
+  });
+});
+
 // ---- Live on the MagicBlock rollup: staked fights stream every move (js/live.js).
 const aiStake = mode === 'ai' && stake > 0 ? JSON.parse(sessionStorage.getItem('vd.ai') || 'null') : null;
 const liveRoom = (mode === 'friend' || mode === 'online') && stake > 0 ? JSON.parse(sessionStorage.getItem('vd.room') || 'null') : null;
@@ -197,7 +224,9 @@ if (aiStake || liveRoom) (async () => {
 
 /** Leave for Victory / Defeat with the match result (from P1's point of view). */
 game.leave = async (r) => {
-  const q = new URLSearchParams({ mode, p1: ids[0], p2: ids[1], stake: String(stake) });
+  const q = new URLSearchParams({ mode, p1: ids[0], p2: ids[1], stake: String(stake), bet: String(stake) });
+  if (liveRoom) q.set('room', liveRoom.code);
+  if (aiStake) q.set('mid', String(aiStake.id));
   // Staked friend duel: settle on-chain before showing the result screen.
   const room = JSON.parse(sessionStorage.getItem('vd.room') || 'null');
   let chainRes = null;
@@ -250,6 +279,7 @@ game.leave = async (r) => {
     q.set('w', r.winner); q.set('vs', r.loser); q.set('score', r.score);
     q.set('pot', String(aiRes ? (aiRes.outcome === 'win' ? +(stake * 1.5).toFixed(3) : 0) : mode === 'ai' || refunded ? (refunded ? stake : 0) : +(stake * 2).toFixed(3)));
     if (r.perfect) q.set('perfect', '1');
+    if (r.sealed) q.set('seal', '1');
     q.set('hits', r.stats.hits); q.set('combo', r.stats.bestCombo); q.set('powers', r.stats.powers); q.set('time', r.time);
     VD.go('Victory_Screen.html?' + q);
   } else {

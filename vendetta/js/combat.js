@@ -7,6 +7,7 @@ const HURT_R = .34;         // hurtbox half-width around a fighter's root (m); t
 const COMBO_WINDOW = .7;    // combo resets after the target is free this long
 // Global damage tuning: aims for ~1 min rounds / ~3 min best-of-3 vs the AI. ?dmg= overrides for testing.
 const DMG_SCALE = +(new URLSearchParams(location.search).get('dmg') || 1.3);
+const LB_HP = 30, LB_DMG = 20;   // Last Breath: usable under 30 HP, ~26 dmg after scaling
 const C = { hit: 0xffaa33, block: 0x88ccff, sand: 0xc9a15a, bolt: 0x88bbff, water: 0x3fd6e0 };
 
 export class Combat {
@@ -57,6 +58,7 @@ export class Combat {
 
   /** Try to cast fighter f's power slot ('q' | 'e'). */
   cast(f, opp, slot) {
+    if (slot === 'r') return this.lastBreath(f, opp);
     const p = f.def.powers[slot];
     if (!p || f.cd[slot] > 0 || !f.canAct()) return false;
     f.cd[slot] = p.cd; f.stats.powers++;
@@ -116,6 +118,28 @@ export class Combat {
         this.vfx.shield(f, C.water);
         break;
     }
+    return true;
+  }
+
+  /** Last Breath: once per match, below 30 HP, a lunging strike. Refunded if it misses. */
+  lastBreath(f, opp) {
+    if (f.lbUsed || f.hp >= LB_HP || f.hp <= 0 || !f.canAct()) return false;
+    f.lbUsed = true;
+    const p = f.def.powers.q, dir = Math.sign(opp.x - f.x) || 1;
+    f.cast(p.cast, p.castSpeed, .6); f.invulnT = .45;
+    this.onEvent('power', { f, id: 'lastBreath' });
+    this.float(new THREE.Vector3(f.x, 2.3, 0), 'LAST BREATH');
+    this.vfx.flare(new THREE.Vector3(f.x, 1.2, 0), 0xff3b2a, 2.4, .25); this.arena.flash();
+    const x0 = f.x, target = opp.x - dir * .8, dist = Math.max(0, (target - x0) * dir);
+    this.vfx.speedTrail(f, dir, 0xff4a2a, .25);
+    this.tween(.25, k => { f.x = this.arena.clampX(x0 + dir * Math.min(dist, 6) * k); }, () => {
+      const at = new THREE.Vector3(f.x + dir * .6, 1.2, .2);
+      this.vfx.slash(at, dir, 0xff3b2a);
+      if (Math.abs(opp.x - f.x) < 1.4 && !opp.invulnerable) {
+        this.applyHit(f, opp, LB_DMG, { heavy: true, stun: .8, push: .7, at });
+        this.vfx.shockwave(new THREE.Vector3(opp.x, .02, 0), 0xff3b2a, 2.2); this.arena.shake(.16, .3);
+      } else { f.lbUsed = false; this.float(new THREE.Vector3(f.x, 2.3, 0), 'MISSED · REFUNDED'); }
+    });
     return true;
   }
 
