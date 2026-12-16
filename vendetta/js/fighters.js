@@ -40,11 +40,11 @@ export const FIGHTERS = {
       ko: 'Knocked Down', win: 'Victory', getUp: 'Getting Up',
     },
     moves: {
-      light: { clip: 'Punching', bone: 'RightHand', ext: .15, dmg: 6, stun: .35, speed: 1.3, end: .75, lunge: 1.0 },
-      combo: { clip: 'Punch Combo', bone: 'RightHand', ext: .15, dmg: 5, stun: .3, speed: 1.4, end: .85, lunge: .8, multi: 3 },
-      thrust: { clip: 'Cross Punch', bone: 'RightHand', ext: .15, dmg: 9, stun: .45, speed: 1.5, end: .65, lunge: .8 },
-      kick: { clip: 'Mma Kick', bone: 'RightFoot', ext: .05, dmg: 8, stun: .45, speed: 1.4, end: .7, lunge: .6 },
-      heavy: { clip: 'Elbow Punching', bone: 'RightHand', ext: .15, dmg: 14, stun: .7, speed: 1.2, end: .8, lunge: 1.1, heavy: true },
+      light: { clip: 'Punching', bone: 'RightHand', ext: .15, dmg: 5, stun: .35, speed: 1.3, end: .75, lunge: 1.0 },
+      combo: { clip: 'Punch Combo', bone: 'RightHand', ext: .15, dmg: 4, stun: .3, speed: 1.4, end: .85, lunge: .8, multi: 3 },
+      thrust: { clip: 'Cross Punch', bone: 'RightHand', ext: .15, dmg: 8, stun: .45, speed: 1.5, end: .65, lunge: .8 },
+      kick: { clip: 'Mma Kick', bone: 'RightFoot', ext: .05, dmg: 7, stun: .45, speed: 1.4, end: .7, lunge: .6 },
+      heavy: { clip: 'Elbow Punching', bone: 'RightHand', ext: .15, dmg: 12, stun: .7, speed: 1.2, end: .8, lunge: 1.1, heavy: true },
     },
     powers: {
       q: { id: 'lightning', name: 'LIGHTNING STRIKE', cd: 9, cast: 'Cross Punch', castSpeed: 2, dmg: 13 },
@@ -53,7 +53,7 @@ export const FIGHTERS = {
   },
   SIREN: {
     name: 'SIREN', file: 'Siren_animated.glb', size: 19952720, color: 0x3fd6e0,
-    walk: 2.2, height: 1.75, idleSpeed: 1, range: 2.4,   // zoner: fights at spear length
+    walk: 2.4, height: 1.75, idleSpeed: 1, range: 2.4,   // zoner: fights at spear length
     clips: {
       idle: 'Staff Idle', walk: 'Walk', back: 'Walking Backwards',
       block: 'Center Block', dash: 'Sprinting Forward Roll',
@@ -68,7 +68,7 @@ export const FIGHTERS = {
       heavy: { clip: 'Spear Rising Thrust', bone: 'RightHand', ext: 1.0, dmg: 14, stun: .6, speed: 1.3, end: .7, lunge: .5, heavy: true, push: .9 },
     },
     powers: {
-      q: { id: 'heal', name: 'HEALING WAVE', cd: 11, cast: 'Staff Idle', castSpeed: 3, heal: 11 },
+      q: { id: 'heal', name: 'HEALING WAVE', cd: 11, cast: 'Staff Idle', castSpeed: 3, heal: 13 },
       e: { id: 'shield', name: 'WATER SHIELD', cd: 10, cast: 'Center Block', castSpeed: 1.5, absorb: 20, time: 4 },
     },
   },
