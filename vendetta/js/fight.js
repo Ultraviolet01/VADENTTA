@@ -18,7 +18,9 @@ const P = new URLSearchParams(location.search);
 const ids = [P.get('p1'), P.get('p2')].map((v, i) => (v || ['VIPER', 'HAVOC'][i]).toUpperCase()).map(v => FIGHTERS[v] ? v : 'VIPER');
 const mode = P.get('mode') || 'ai';
 const stake = +(P.get('stake') || 0);
-const arenaId = (P.get('arena') || 'sandtemple').toLowerCase();
+// Arena: the opponent's home stage (Viper: Sand Temple, Havoc: Stormforge Cliff; Siren has none, so the storm cliff by the sea). ?arena= overrides.
+const HOME = { VIPER: 'sandtemple', HAVOC: 'stormforge', SIREN: 'stormforge' };
+const arenaId = (P.get('arena') || HOME[ids[1]] || 'sandtemple').toLowerCase();
 
 // --- HUD wiring to the chosen fighters (text/images only, no restyle) ---
 const names = document.querySelectorAll('.nm'), ports = document.querySelectorAll('.port');

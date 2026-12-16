@@ -11,7 +11,7 @@ export const ARENAS = {
   },
   stormforge: {
     glb: 'Arena_Stormforge.glb', size: 6101660, bg: 'BG_Storm.png',
-    key: [0x99b3ff, 1.5], fill: [0x445577, 0.4], rim: [0x8cbfff, 1.5],
+    key: [0xb8c8ff, 2.6], fill: [0x7088b8, 0.9], rim: [0x8cbfff, 1.8], hemi: [0xaabbee, 0x223044, 1.1],
     fog: [0x141a2e, 12, 28], dust: 0x8899bb,
   },
 };
@@ -56,7 +56,7 @@ export class Arena {
     const fill = new THREE.DirectionalLight(...d.fill); fill.position.set(-6, 4, 5);
     const rim = new THREE.DirectionalLight(...d.rim); rim.position.set(0, 5, -8);
     [key, fill, rim].forEach(l => l.userData.vd = 1);
-    scene.add(key, fill, rim, new THREE.HemisphereLight(0xffffff, 0x332211, 0.35));
+    scene.add(key, fill, rim, new THREE.HemisphereLight(...(d.hemi || [0xffffff, 0x332211, 0.35])));
     this.blueLights = [];
 
     // Flicker targets: flame meshes and point lights near them.
@@ -67,6 +67,10 @@ export class Arena {
     g.scene.traverse(o => {
       if (o.isDirectionalLight && !o.userData.vd) o.intensity = 0;
       if (o.isPointLight) { o.intensity = 14; o.distance = 12; o.decay = 2; }
+      if (o.material && o.material.name === 'ForgeGlow' && !o.material.userData.vdDim) {
+        // forge mouth: a deep ember, not a flat yellow card
+        o.material.emissiveIntensity = .35; o.material.userData.vdDim = 1;
+      }
       if (/^Flames/i.test(o.name)) {
         this.flames.push({ o, s: o.scale.clone() });
         // brazier fire: visible flame, dimmed so it doesn't wash the scene (user request)
