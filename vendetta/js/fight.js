@@ -139,7 +139,8 @@ combat.onEvent = (type, d) => {
     }
     else voice(d.def, 'hurt', d.heavy ? .8 : .35);
   } else if (type === 'block') SND.play(d.def.def.name === 'HAVOC' ? 'block_arm' : 'block_metal', { vol: .8, fallback: 'block_metal' });
-  else if (type === 'absorb') SND.play(d.def.shieldHp > 0 ? 'siren_shield_hit' : 'siren_shield_break');
+  else if (type === 'absorb') { if (d.def.shieldHp > 0) SND.play('siren_shield_hit', { fallback: 'block_metal' }); }
+  else if (type === 'shieldBreak') SND.play('siren_shield_break');
   else if (type === 'power') SND.play(POWER_SND[d.id]);
   else if (type === 'bolt') SND.play('havoc_lightning', { vol: 1, jitter: .05 });   // on impact, not on cast
 };

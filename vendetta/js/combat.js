@@ -37,7 +37,9 @@ export class Combat {
     const n = att.combo;
     if (n > 0 && o.stun) { o = { ...o, stun: o.stun * Math.max(.25, 1 - .2 * n), push: (o.push || .3) + .12 * n }; dmg *= Math.max(.6, 1 - .08 * n); }
     dmg *= DMG_SCALE;
+    const hadShield = def.shieldHp > 0;
     const r = def.takeHit(dmg, { ...o, dir });
+    if (hadShield && def.shieldHp <= 0) this.onEvent('shieldBreak', { att, def });
     if (att.attack && (r === 'hit' || r === 'blocked' || r === 'absorbed')) att.attack.connected = true;
     const at = o.at || new THREE.Vector3(def.x, def.def.height * .7, 0);
     if (r === 'blocked') { this.vfx.streaks(at, C.block, 12, 4, .25, .5); this.vfx.flare(at, C.block, .9, .12); this.hitStop = Math.max(this.hitStop, .05); this.onEvent('block', { att, def }); }
