@@ -148,8 +148,15 @@ combat.onEvent = (type, d) => {
   else if (type === 'bolt') SND.play('havoc_lightning', { vol: 1, jitter: .05 });   // on impact, not on cast
 };
 match.onEvent = (type) => {
-  if (type === 'round') SND.play('round_bell', { jitter: 0 });
-  else if (type === 'fight') { SND.play('fight_stinger', { jitter: 0, vol: .85 }); SND.play('fight_call', { jitter: 0 }); }   // "Let's go!"
+  if (type === 'round') {
+    SND.play('round_bell', { jitter: 0 });
+    // final round: a Viper/Siren in the match calls "Give me everything you got!" (instead of "Let's go!")
+    const fin = match.wins[0] === 1 && match.wins[1] === 1;
+    const caller = fin && fighters.find(f => f.def.name === 'VIPER' || f.def.name === 'SIREN');
+    match.finalCall = !!caller;
+    if (caller) setTimeout(() => SND.play(caller.def.name.toLowerCase() + '_final', { jitter: 0 }), 250);
+  }
+  else if (type === 'fight') { SND.play('fight_stinger', { jitter: 0, vol: .85 }); if (!match.finalCall) SND.play('fight_call', { jitter: 0 }); }   // "Let's go!"
   else if (type === 'end') {
     SND.music(null); const r = match.result; if (!r) return;
     setTimeout(() => SND.play(r.winner.toLowerCase() + '_win'), 400);     // "I win!"
