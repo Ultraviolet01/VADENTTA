@@ -150,7 +150,11 @@ combat.onEvent = (type, d) => {
 match.onEvent = (type) => {
   if (type === 'round') SND.play('round_bell', { jitter: 0 });
   else if (type === 'fight') { SND.play('fight_stinger', { jitter: 0, vol: .85 }); SND.play('fight_call', { jitter: 0 }); }   // "Let's go!"
-  else if (type === 'end') { SND.music(null); const w = match.result && match.result.winner; if (w) setTimeout(() => SND.play(w.toLowerCase() + '_win'), 500); }
+  else if (type === 'end') {
+    SND.music(null); const r = match.result; if (!r) return;
+    setTimeout(() => SND.play(r.winner.toLowerCase() + '_win'), 400);     // "I win!"
+    setTimeout(() => SND.play(r.loser.toLowerCase() + '_lose'), 1900);    // "How did I lose?!" (fighters that have one)
+  }
 };
 if (sessionStorage.getItem('vd.capture') !== '1') SND.music(arenaId === 'stormforge' ? 'fight_stormforge' : 'fight_sandtemple');
 game.step = (dt) => match.step(dt);
