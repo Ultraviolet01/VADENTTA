@@ -131,7 +131,12 @@ combat.onEvent = (type, d) => {
   if (type === 'hit' || type === 'ko') {
     SND.play(d.heavy ? 'hit_heavy' : HIT_SND[d.att.def.name] || 'hit_light', { vol: d.heavy ? 1 : .85, fallback: 'hit_light' });
     if (d.att.combo > 1) SND.play('combo_tick', { vol: .5, rate: 1 + .06 * Math.min(d.att.combo, 8), jitter: 0 });
-    if (type === 'ko') { SND.play('ko_slam'); voice(d.def, 'ko'); setTimeout(() => SND.play('body_fall'), 650); }
+    if (type === 'ko') {
+      voice(d.def, 'ko');
+      // Viper's blade finish has its own fatal slice + thud; everyone else gets the cinematic slam and a body fall
+      if (d.att.def.name === 'VIPER') SND.play('ko_dagger', { fallback: 'ko_slam', jitter: 0 });
+      else { SND.play('ko_slam'); setTimeout(() => SND.play('body_fall'), 650); }
+    }
     else voice(d.def, 'hurt', d.heavy ? .8 : .35);
   } else if (type === 'block') SND.play(d.def.def.name === 'HAVOC' ? 'block_arm' : 'block_metal', { vol: .8, fallback: 'block_metal' });
   else if (type === 'absorb') SND.play(d.def.shieldHp > 0 ? 'siren_shield_hit' : 'siren_shield_break');
