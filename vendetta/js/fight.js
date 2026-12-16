@@ -120,7 +120,8 @@ const SND = window.VDAudio || { play() {}, music() {}, preload() {} };
 const WEAPON = { VIPER: 'dagger', HAVOC: 'punch', SIREN: 'spear' };
 const POWER_SND = { dustBlind: 'viper_dust', bladeDash: 'viper_bladedash', stunWave: 'havoc_stunwave', heal: 'siren_heal', shield: 'siren_shield_up' };
 const HIT_SND = { VIPER: 'hit_blade', HAVOC: 'hit_light', SIREN: 'hit_spear' };
-const voice = (f, line, chance = 1) => { if (Math.random() < chance) SND.play(f.def.name.toLowerCase() + '_' + line, { vol: .9 }); };
+const VOICE_FALLBACK = { heavy: 'attack' };   // until a fighter has a heavy yell, the attack grunt stands in
+const voice = (f, line, chance = 1) => { const n = f.def.name.toLowerCase() + '_'; if (Math.random() < chance) SND.play(n + line, { vol: .9, fallback: VOICE_FALLBACK[line] && n + VOICE_FALLBACK[line] }); };
 fighters.forEach(f => {
   f.onAttack = mv => {
     SND.play(mv.bone === 'RightFoot' ? 'whoosh_kick' : 'whoosh_' + WEAPON[f.def.name], { vol: mv.heavy ? 1 : .75 });
