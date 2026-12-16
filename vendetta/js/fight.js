@@ -129,11 +129,11 @@ fighters.forEach(f => {
 });
 combat.onEvent = (type, d) => {
   if (type === 'hit' || type === 'ko') {
-    SND.play(d.heavy ? 'hit_heavy' : HIT_SND[d.att.def.name] || 'hit_light', { vol: d.heavy ? 1 : .85 });
+    SND.play(d.heavy ? 'hit_heavy' : HIT_SND[d.att.def.name] || 'hit_light', { vol: d.heavy ? 1 : .85, fallback: 'hit_light' });
     if (d.att.combo > 1) SND.play('combo_tick', { vol: .5, rate: 1 + .06 * Math.min(d.att.combo, 8), jitter: 0 });
     if (type === 'ko') { SND.play('ko_slam'); voice(d.def, 'ko'); setTimeout(() => SND.play('body_fall'), 650); }
     else voice(d.def, 'hurt', d.heavy ? .8 : .35);
-  } else if (type === 'block') SND.play(d.def.def.name === 'HAVOC' ? 'block_arm' : 'block_metal', { vol: .8 });
+  } else if (type === 'block') SND.play(d.def.def.name === 'HAVOC' ? 'block_arm' : 'block_metal', { vol: .8, fallback: 'block_metal' });
   else if (type === 'absorb') SND.play(d.def.shieldHp > 0 ? 'siren_shield_hit' : 'siren_shield_break');
   else if (type === 'power') SND.play(POWER_SND[d.id]);
 };

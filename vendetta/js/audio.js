@@ -37,7 +37,7 @@
   function play(name, o = {}) {
     if (!ctx || muted) return;
     variants(name).then(list => {
-      if (!list.length) return;
+      if (!list.length) { if (o.fallback) play(o.fallback, { ...o, fallback: null }); return; }   // stand-in until the proper sound exists
       const s = ctx.createBufferSource(); s.buffer = list[Math.random() * list.length | 0];
       s.playbackRate.value = (o.rate || 1) * (1 + (Math.random() - .5) * (o.jitter ?? .08));
       const g = ctx.createGain(); g.gain.value = o.vol ?? 1;
