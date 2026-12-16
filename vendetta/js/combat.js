@@ -85,7 +85,7 @@ export class Combat {
         const threat = { target: opp, x }; this.threats.push(threat);
         this.later(.75, () => {
           this.threats = this.threats.filter(t => t !== threat);
-          this.bolt(x); this.arena.flash(); this.arena.shake(.1, .2);
+          this.bolt(x); this.arena.flash(); this.arena.shake(.1, .2); this.onEvent('bolt', { f });
           if (Math.abs(opp.x - x) < .9 && !opp.invulnerable) this.applyHit(f, opp, p.dmg, { heavy: true, stun: .6, push: .2 });
           else this.float(new THREE.Vector3(x, 1.5, 0), 'DODGED');
           void ring;

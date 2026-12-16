@@ -118,7 +118,7 @@ game.onReady = () => match.start();
 // ---- Sound (js/audio.js). Missing files are skipped, so this is safe before the sounds exist.
 const SND = window.VDAudio || { play() {}, music() {}, preload() {} };
 const WEAPON = { VIPER: 'dagger', HAVOC: 'punch', SIREN: 'spear' };
-const POWER_SND = { dustBlind: 'viper_dust', bladeDash: 'viper_bladedash', lightning: 'havoc_lightning', stunWave: 'havoc_stunwave', heal: 'siren_heal', shield: 'siren_shield_up' };
+const POWER_SND = { dustBlind: 'viper_dust', bladeDash: 'viper_bladedash', stunWave: 'havoc_stunwave', heal: 'siren_heal', shield: 'siren_shield_up' };
 const HIT_SND = { VIPER: 'hit_blade', HAVOC: 'hit_light', SIREN: 'hit_spear' };
 const voice = (f, line, chance = 1) => { if (Math.random() < chance) SND.play(f.def.name.toLowerCase() + '_' + line, { vol: .9 }); };
 fighters.forEach(f => {
@@ -141,6 +141,7 @@ combat.onEvent = (type, d) => {
   } else if (type === 'block') SND.play(d.def.def.name === 'HAVOC' ? 'block_arm' : 'block_metal', { vol: .8, fallback: 'block_metal' });
   else if (type === 'absorb') SND.play(d.def.shieldHp > 0 ? 'siren_shield_hit' : 'siren_shield_break');
   else if (type === 'power') SND.play(POWER_SND[d.id]);
+  else if (type === 'bolt') SND.play('havoc_lightning', { vol: 1, jitter: .05 });   // on impact, not on cast
 };
 match.onEvent = (type) => {
   if (type === 'round') SND.play('round_bell', { jitter: 0 });
