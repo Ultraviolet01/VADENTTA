@@ -84,6 +84,13 @@
 
   window.VDAudio = { play, music: setMusic, mute: setMute, setVolume, preload: n => n.forEach(variants), get muted() { return muted; } };
 
+  // Character select: a swoosh when the shown fighter changes, an impact on lock-in (listens only; no screen changes).
+  if (/Character_Select/.test(location.pathname)) {
+    addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key.toLowerCase() === 'r') play('ui_switch', { vol: .8 }); });
+    addEventListener('click', e => { if (e.target.closest && e.target.closest('.pk')) play('ui_switch', { vol: .8 }); });
+    addEventListener('fighterSelected', () => play('ui_lockin', { jitter: 0 }));
+  }
+
   // Page music: the main theme everywhere except the fight (arena music) and the result screens (stings).
   const page = location.pathname.split('/').pop();
   if (/Victory_Screen/.test(page)) setMusic('victory_sting', false);
