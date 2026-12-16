@@ -11,7 +11,7 @@ export const ARENAS = {
   },
   stormforge: {
     glb: 'Arena_Stormforge.glb', size: 6101660, bg: 'BG_Storm.png',
-    key: [0xb8c8ff, 2.6], fill: [0x7088b8, 0.9], rim: [0x8cbfff, 1.8], hemi: [0xaabbee, 0x223044, 1.1],
+    key: [0xb8c8ff, 2.6], fill: [0x7088b8, 0.9], hemi: [0xaabbee, 0x223044, 1.1], front: [0xfff0e0, 1.8], rim: [0x9fd0ff, 3.2],
     fog: [0x141a2e, 12, 28], dust: 0x8899bb,
   },
 };
@@ -56,6 +56,9 @@ export class Arena {
     const fill = new THREE.DirectionalLight(...d.fill); fill.position.set(-6, 4, 5);
     const rim = new THREE.DirectionalLight(...d.rim); rim.position.set(0, 5, -8);
     [key, fill, rim].forEach(l => l.userData.vd = 1);
+    if (d.front) { // face light from the camera side so fighters read against a dark stage
+      const front = new THREE.DirectionalLight(...d.front); front.position.set(0, 3, 10); front.userData.vd = 1; scene.add(front);
+    }
     scene.add(key, fill, rim, new THREE.HemisphereLight(...(d.hemi || [0xffffff, 0x332211, 0.35])));
     this.blueLights = [];
 
