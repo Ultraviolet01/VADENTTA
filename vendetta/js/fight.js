@@ -150,9 +150,9 @@ combat.onEvent = (type, d) => {
 match.onEvent = (type) => {
   if (type === 'round') {
     SND.play('round_bell', { jitter: 0 });
-    // final round: a Viper/Siren in the match calls "Give me everything you got!" (instead of "Let's go!")
+    // final round: Siren (if fighting) calls "Give me everything you got!" (instead of "Let's go!")
     const fin = match.wins[0] === 1 && match.wins[1] === 1;
-    const caller = fin && fighters.find(f => f.def.name === 'VIPER' || f.def.name === 'SIREN');
+    const caller = fin && fighters.find(f => f.def.name === 'SIREN');   // only Siren has this line so far
     match.finalCall = !!caller;
     if (caller) setTimeout(() => SND.play(caller.def.name.toLowerCase() + '_final', { jitter: 0 }), 250);
   }

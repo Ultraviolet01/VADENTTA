@@ -77,14 +77,14 @@ Formats:
 
 Generate each line **3 times** and keep the variants (e.g. `viper_attack_1/2/3.mp3`). The game plays a random one, so it doesn't sound repetitive.
 
-**Viper** — female desert assassin, sharp, controlled, breathy, early 30s
+**Viper** — male desert assassin, lean and quick: a sharp, lighter male voice (not as deep as Havoc), early 30s
 | File | Prompt |
 |---|---|
-| `viper_attack` | Female fighter short sharp exhale "hah!" while slashing, quick and fierce, 0.3 s, no words |
-| `viper_heavy` | Female fighter powerful effort yell "hyaaah!" on a heavy kick, 0.6 s, no words |
-| `viper_hurt` | Female fighter pained grunt after being punched, short "ugh", 0.4 s |
-| `viper_ko` | Female fighter knocked out, long pained cry fading, 1.2 s, no words |
-| `viper_win` | Female assassin low confident laugh, short, 1 s |
+| `viper_attack` | Lean male fighter short sharp exhale "hah!" while slashing, quick and fierce, 0.3 s, no words |
+| `viper_heavy` | Lean male fighter powerful effort yell "hyaaah!" on a heavy kick, 0.6 s, no words |
+| `viper_hurt` | Male fighter pained grunt after being punched, short "ugh", 0.4 s |
+| `viper_ko` | Male fighter knocked out, long pained cry fading, 1.2 s, no words |
+| `viper_win` | Male assassin low confident laugh, short, 1 s |
 
 **Havoc** — huge male brute, deep, gravelly, roaring
 | File | Prompt |
