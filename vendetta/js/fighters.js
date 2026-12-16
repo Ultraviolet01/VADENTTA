@@ -68,8 +68,8 @@ export const FIGHTERS = {
       heavy: { clip: 'Spear Rising Thrust', bone: 'RightHand', ext: 1.0, dmg: 12, stun: .6, speed: 1.3, end: .7, lunge: .5, heavy: true },
     },
     powers: {
-      q: { id: 'heal', name: 'HEALING WAVE', cd: 12, cast: 'Staff Idle', castSpeed: 3, heal: 9 },
-      e: { id: 'shield', name: 'WATER SHIELD', cd: 11, cast: 'Center Block', castSpeed: 1.5, absorb: 20, time: 4 },
+      q: { id: 'heal', name: 'HEALING WAVE', cd: 11, cast: 'Staff Idle', castSpeed: 3, heal: 11 },
+      e: { id: 'shield', name: 'WATER SHIELD', cd: 10, cast: 'Center Block', castSpeed: 1.5, absorb: 20, time: 4 },
     },
   },
 };
