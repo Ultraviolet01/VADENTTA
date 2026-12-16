@@ -36,6 +36,14 @@ export class AIController {
     const bolt = this.combat.threats.find(t => t.target === me && Math.abs(t.x - me.x) < 1.1);
     if (bolt && r < L.dodge) { if (Math.random() < .5) this.plan.dash = true, this.hold({ [Math.random() < .5 ? fwd : back]: true }, .3); else this.hold({ [back]: true }, .5); return; }
 
+    const want = me.def.range || 0;
+    // 1b. zoners (Siren) hold their preferred range: retreat or poke when crowded
+    if (want && dist < want - .7 && me.x * Math.sign(-dx) < 12) {
+      const poke = Object.entries(me.def.moves).filter(([, m]) => m.ext >= 1 && !m.heavy);
+      if (poke.length && Math.random() < .45) { this.plan.attack = poke[Math.floor(Math.random() * poke.length)][0]; return; }
+      if (Math.random() < .6) { this.hold({ [back]: true }, .3 + Math.random() * .25); return; }
+    }
+
     // 2. block when the opponent is swinging close by
     if (opp.state === 'attack' && dist < 2.2 && r < L.block) { this.hold({ block: true }, .45 + Math.random() * .3); return; }
 
@@ -57,7 +65,7 @@ export class AIController {
       const [key] = (pool.length ? pool : moves)[Math.floor(Math.random() * (pool.length || moves.length))];
       this.plan.attack = key; return;
     }
-    if (dist > 2.2) {
+    if (dist > (want || 2.2)) {
       if (dist > 5 && Math.random() < .2) { this.plan.dash = true; this.hold({ [fwd]: true }, .2); }
       else this.hold({ [fwd]: true }, .35 + Math.random() * .3);
     } else if (Math.random() < .3) this.hold({ [back]: true }, .3);           // space out

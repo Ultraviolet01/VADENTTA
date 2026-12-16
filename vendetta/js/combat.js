@@ -27,7 +27,7 @@ export class Combat {
       const inside = def.x >= lo && def.x <= hi && point.y > .1 && point.y < def.def.height + .25;
       if (!inside || def.invulnerable) { this.onEvent('whiff', { att, mv }); continue; }
       if (att.blindT > 0 && Math.random() < .75) { this.float(point, 'MISS'); this.onEvent('whiff', { att, mv }); continue; }
-      this.applyHit(att, def, mv.dmg, { heavy: mv.heavy, stun: mv.stun, push: mv.heavy ? .6 : .3, at: point });
+      this.applyHit(att, def, mv.dmg, { heavy: mv.heavy, stun: mv.stun, push: mv.push ?? (mv.heavy ? .6 : .3), at: point });
     }
   }
 

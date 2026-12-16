@@ -126,7 +126,7 @@ export class Fighter {
         const dir = (C.right ? 1 : 0) - (C.left ? 1 : 0);
         if (dir) {
           const fwd = dir === toOpp;
-          this.x += dir * D.walk * (fwd ? 1 : .8) * dt;
+          this.x += dir * D.walk * (fwd || D.range ? 1 : .8) * dt;   // zoners back-pedal at full speed
           const s = fwd ? 'walk' : 'back';
           if (this.state !== s) { this.setState(s); this.play(fwd ? D.clips.walk : D.clips.back, { speed: 1.15 }); }
         } else if (this.state !== 'idle') { this.setState('idle'); this.play(D.clips.idle, { speed: D.idleSpeed }); }
