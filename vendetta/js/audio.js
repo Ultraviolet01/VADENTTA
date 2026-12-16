@@ -97,6 +97,13 @@
     if (typeof orig === 'function') window.stakeLocked = (...a) => { play('stake_lock', { jitter: 0 }); return orig(...a); };
   });
 
+  // Screen transitions: a fire whoosh during VD.go's 0.4 s fade (wraps the shared kit's navigation).
+  addEventListener('load', () => {
+    if (window.VD && typeof VD.go === 'function' && !VD.go.__snd) {
+      const go = VD.go.bind(VD); VD.go = (...a) => { play('transition_whoosh', { vol: .8 }); return go(...a); }; VD.go.__snd = 1;
+    }
+  });
+
   // Page music: the main theme everywhere except the fight (arena music) and the result screens (stings).
   const page = location.pathname.split('/').pop();
   if (/Victory_Screen/.test(page)) setMusic('victory_sting', false);
