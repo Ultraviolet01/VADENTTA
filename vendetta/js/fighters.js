@@ -19,9 +19,9 @@ export const FIGHTERS = {
       ko: 'Knocked Down', win: 'Victory', getUp: 'Getting Up',
     },
     moves: {
-      light: { clip: 'Sword And Shield Slash 2', bone: 'RightHand', ext: .3, dmg: 5, stun: .35, speed: 1.5, end: .7, lunge: .7 },
-      combo: { clip: 'Two Hand Sword Combo', bone: 'RightHand', ext: .3, dmg: 4, stun: .3, speed: 1.6, end: .85, lunge: .9, multi: 3 },
-      thrust: { clip: 'Stabbing', bone: 'RightHand', ext: .35, dmg: 7, stun: .4, speed: 1.6, end: .65, lunge: 1.0 },
+      light: { clip: 'Sword And Shield Slash 2', bone: 'RightHand', ext: .3, dmg: 6, stun: .35, speed: 1.5, end: .7, lunge: .7 },
+      combo: { clip: 'Two Hand Sword Combo', bone: 'RightHand', ext: .3, dmg: 5, stun: .3, speed: 1.6, end: .85, lunge: .9, multi: 3 },
+      thrust: { clip: 'Stabbing', bone: 'RightHand', ext: .35, dmg: 8, stun: .4, speed: 1.6, end: .65, lunge: 1.0 },
       kick: { clip: 'Mma Kick', bone: 'RightFoot', ext: .05, dmg: 6, stun: .4, speed: 1.5, end: .7, lunge: .6 },
       heavy: { clip: 'Mma Kick 3', bone: 'RightFoot', ext: .05, dmg: 11, stun: .6, speed: 1.3, end: .75, lunge: .8, heavy: true },
     },
@@ -42,12 +42,12 @@ export const FIGHTERS = {
     moves: {
       light: { clip: 'Punching', bone: 'RightHand', ext: .15, dmg: 5, stun: .35, speed: 1.3, end: .75, lunge: 1.0 },
       combo: { clip: 'Punch Combo', bone: 'RightHand', ext: .15, dmg: 4, stun: .3, speed: 1.4, end: .85, lunge: .8, multi: 3 },
-      thrust: { clip: 'Cross Punch', bone: 'RightHand', ext: .15, dmg: 8, stun: .45, speed: 1.5, end: .65, lunge: .8 },
-      kick: { clip: 'Mma Kick', bone: 'RightFoot', ext: .05, dmg: 7, stun: .45, speed: 1.4, end: .7, lunge: .6 },
-      heavy: { clip: 'Elbow Punching', bone: 'RightHand', ext: .15, dmg: 12, stun: .7, speed: 1.2, end: .8, lunge: 1.1, heavy: true },
+      thrust: { clip: 'Cross Punch', bone: 'RightHand', ext: .15, dmg: 7, stun: .45, speed: 1.5, end: .65, lunge: .8 },
+      kick: { clip: 'Mma Kick', bone: 'RightFoot', ext: .05, dmg: 6, stun: .45, speed: 1.4, end: .7, lunge: .6 },
+      heavy: { clip: 'Elbow Punching', bone: 'RightHand', ext: .15, dmg: 11, stun: .7, speed: 1.2, end: .8, lunge: 1.1, heavy: true },
     },
     powers: {
-      q: { id: 'lightning', name: 'LIGHTNING STRIKE', cd: 9, cast: 'Cross Punch', castSpeed: 2, dmg: 13 },
+      q: { id: 'lightning', name: 'LIGHTNING STRIKE', cd: 9, cast: 'Cross Punch', castSpeed: 2, dmg: 11 },
       e: { id: 'stunWave', name: 'STUN WAVE', cd: 9, cast: 'Elbow Punching', castSpeed: 2, dmg: 7, radius: 2.3, stun: 1.3 },
     },
   },
@@ -69,7 +69,7 @@ export const FIGHTERS = {
     },
     powers: {
       q: { id: 'heal', name: 'HEALING WAVE', cd: 11, cast: 'Staff Idle', castSpeed: 3, heal: 13 },
-      e: { id: 'shield', name: 'WATER SHIELD', cd: 10, cast: 'Center Block', castSpeed: 1.5, absorb: 20, time: 4 },
+      e: { id: 'shield', name: 'WATER SHIELD', cd: 10, cast: 'Center Block', castSpeed: 1.5, absorb: 25, time: 4 },
     },
   },
 };
