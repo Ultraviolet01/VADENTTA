@@ -3,10 +3,11 @@
 // log and handed the match back to Solana. The referee key lives only in the Vercel env
 // (REFEREE_KEY, a JSON secret-key array) and is the only key the program accepts for an
 // AI result. A win is approved only if the on-chain fight looks like a real fight.
-import { Connection, PublicKey, Keypair, Transaction, TransactionInstruction } from '@solana/web3.js';
+let W = null;   // @solana/web3.js, loaded on first request
 
 const RPC = process.env.SOLANA_RPC || 'https://api.devnet.solana.com';
-const PROGRAM = new PublicKey(process.env.PROGRAM_ID || '9YBq4y5hFYWLPG3vJXuLYkDbdAo5ziomfF7w36sd18F7');
+const PROGRAM_ID = process.env.PROGRAM_ID || '9YBq4y5hFYWLPG3vJXuLYkDbdAo5ziomfF7w36sd18F7';
+let PROGRAM;
 const DISC_MATCH = [236, 63, 169, 38, 15, 56, 196, 162];
 const DISC_SETTLE_AI = [88, 126, 47, 27, 250, 116, 237, 249];
 const STATUS = ['OPEN', 'LOCKED', 'DECIDED', 'DISPUTED', 'EXPIRED'];
@@ -16,12 +17,12 @@ const STATUS = ['OPEN', 'LOCKED', 'DECIDED', 'DISPUTED', 'EXPIRED'];
 const RULES = { minSeconds: 25, minMovesPlayer: 12, minMovesAi: 8, minAiDamage: 15, minPlayerDamage: 200 };
 
 const le64 = n => { const b = Buffer.alloc(8); b.writeBigUInt64LE(BigInt(n)); return b; };
-const pda = seeds => PublicKey.findProgramAddressSync(seeds, PROGRAM)[0];
+const pda = seeds => W.PublicKey.findProgramAddressSync(seeds, PROGRAM)[0];
 
 function decode(d) {
   if (!DISC_MATCH.every((x, i) => d[i] === x)) return null;
   let o = 8; const u8 = () => d[o++], u64 = () => { const x = d.readBigUInt64LE(o); o += 8; return x; };
-  const i64 = () => { const x = Number(d.readBigInt64LE(o)); o += 8; return x; }, pk = () => { const x = new PublicKey(d.subarray(o, o + 32)); o += 32; return x; };
+  const i64 = () => { const x = Number(d.readBigInt64LE(o)); o += 8; return x; }, pk = () => { const x = new W.PublicKey(d.subarray(o, o + 32)); o += 32; return x; };
   const m = { id: u64(), playerA: pk(), playerB: pk(), stake: Number(u64()), status: u8(), reportA: u8(), reportB: u8(), winner: u8(), createdAt: i64(), deadline: i64() };
   o += 2; m.firstReportAt = i64();
   m.mode = u8(); m.sessionA = pk(); m.sessionB = pk();
@@ -49,6 +50,8 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST {id}' });
   try {
+    if (!W) { W = await import('@solana/web3.js'); PROGRAM = new W.PublicKey(PROGRAM_ID); }
+    const { Connection, Keypair, Transaction, TransactionInstruction } = W;
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
     if (!/^\d{1,20}$/.test(String(body.id || ''))) return res.status(400).json({ error: 'bad id' });
     const id = BigInt(body.id);
