@@ -27,7 +27,7 @@ export const FIGHTERS = {
     },
     powers: {
       q: { id: 'dustBlind', name: 'DUST BLIND', cd: 5, cast: 'Withdrawing Sword', castSpeed: 2 },
-      e: { id: 'bladeDash', name: 'BLADE DASH', cd: 4, cast: 'Stabbing', castSpeed: 2.2, dmg: 12 },
+      e: { id: 'bladeDash', name: 'BLADE DASH', cd: 7, cast: 'Stabbing', castSpeed: 2.2, dmg: 12 },
     },
   },
   HAVOC: {
@@ -48,7 +48,7 @@ export const FIGHTERS = {
     },
     powers: {
       q: { id: 'lightning', name: 'LIGHTNING STRIKE', cd: 9, cast: 'Cross Punch', castSpeed: 2, dmg: 11 },
-      e: { id: 'stunWave', name: 'STUN WAVE', cd: 9, cast: 'Elbow Punching', castSpeed: 2, dmg: 7, radius: 2.3, stun: 1.3 },
+      e: { id: 'stunWave', name: 'STUN WAVE', cd: 9.5, cast: 'Elbow Punching', castSpeed: 2, dmg: 5, radius: 2.6, stun: 1.3 },
     },
   },
   SIREN: {
@@ -61,11 +61,11 @@ export const FIGHTERS = {
       ko: 'Knocked Down', win: 'Victory', getUp: 'Getting Up',
     },
     moves: {
-      light: { clip: 'Spear Thrust', bone: 'RightHand', ext: 1.1, dmg: 7, stun: .35, speed: 1.6, end: .6, lunge: .4, push: .7 },
-      combo: { clip: 'Spear Thrust Slash', bone: 'RightHand', ext: 1.0, dmg: 5, stun: .3, speed: 1.6, end: .8, lunge: .4, multi: 3 },
-      thrust: { clip: 'Spear Thrust', bone: 'RightHand', ext: 1.2, dmg: 10, stun: .4, speed: 1.3, end: .65, lunge: .5, push: .8 },
+      light: { clip: 'Spear Thrust', bone: 'RightHand', ext: 1.1, dmg: 7, stun: .35, speed: 1.6, end: .6, lunge: .4, push: .85 },
+      combo: { clip: 'Spear Thrust Slash', bone: 'RightHand', ext: 1.0, dmg: 5, stun: .3, speed: 1.6, end: .8, lunge: .4, multi: 3, push: .45 },
+      thrust: { clip: 'Spear Thrust', bone: 'RightHand', ext: 1.2, dmg: 10, stun: .4, speed: 1.3, end: .65, lunge: .5, push: .95 },
       kick: { clip: 'Mma Kick', bone: 'RightFoot', ext: .05, dmg: 6, stun: .4, speed: 1.5, end: .7, lunge: .5 },
-      heavy: { clip: 'Spear Rising Thrust', bone: 'RightHand', ext: 1.0, dmg: 14, stun: .6, speed: 1.3, end: .7, lunge: .5, heavy: true, push: .9 },
+      heavy: { clip: 'Spear Rising Thrust', bone: 'RightHand', ext: 1.0, dmg: 14, stun: .6, speed: 1.3, end: .7, lunge: .5, heavy: true, push: 1.05 },
     },
     powers: {
       q: { id: 'heal', name: 'HEALING WAVE', cd: 11, cast: 'Staff Idle', castSpeed: 3, heal: 13 },
