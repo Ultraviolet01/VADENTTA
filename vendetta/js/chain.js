@@ -62,6 +62,7 @@ export function errKind(e) {
 }
 
 // ---------------- accounts ----------------
+const le32 = n => { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, n >>> 0, true); return b; };
 const le64 = n => { const b = new Uint8Array(8); new DataView(b.buffer).setBigUint64(0, BigInt(n), true); return b; };
 const enc = s => new TextEncoder().encode(s);
 export const pda = (seeds, prog = CFG.program) => PublicKey.findProgramAddressSync(seeds, prog)[0];
@@ -186,7 +187,7 @@ export function settleAiExpired(id, m) {
 // ---------------- live move stream (rollup) ----------------
 // Fire-and-forget, in order: each event is a tiny zero-fee rollup transaction signed by
 // the session key. No confirmation wait, so the fight never stalls on the network.
-let erHash = null, erHashAt = 0;
+let erHash = null, erHashAt = 0, moveSeq = 0;
 const queue = []; let pumping = false; export const moveStats = { sent: 0, failed: 0 };
 async function pump() {
   if (pumping) return; pumping = true;
@@ -203,7 +204,7 @@ async function pump() {
 }
 export function logMove(id, actor, kind, value = 0) {
   const kp = session(id), { game } = matchPdas(id);
-  const tx = new Transaction().add(ix('log_move', [[kp.publicKey, 1, 1], [game, 0, 1], [CFG.magicProgram, 0, 0], [CFG.magicContext, 0, 1]], [[actor], [kind], [Math.max(0, Math.min(255, Math.round(value)))]]));
+  const tx = new Transaction().add(ix('log_move', [[kp.publicKey, 1, 1], [game, 0, 1], [CFG.magicProgram, 0, 0], [CFG.magicContext, 0, 1]], [[actor], [kind], [Math.max(0, Math.min(255, Math.round(value)))], le32(moveSeq++)]));
   tx.feePayer = kp.publicKey; tx._kp = kp; queue.push(tx); pump();
 }
 export const movesPending = () => queue.length + (pumping ? 1 : 0);

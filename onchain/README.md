@@ -21,6 +21,20 @@ Trust model: the fight runs client-side, so the result is the two players' agree
 a lying player can only force a refund, never take the pot.
 Leaving is penalised: if you go silent after your opponent reports, you forfeit your stake.
 
+## AI matches (house-backed) + live move log (v3)
+| Step | Layer | Instruction | Who |
+|---|---|---|---|
+| 0 | Solana | `init_house(referee)` + plain SOL transfers to the house PDA `XqvhVhjNF4Gs3WeUhTSAoGcGACxcTpyAzEtb24X4eXc` | deploy wallet |
+| 1 | Solana | `create_ai_match(id, stake ≤ 1 SOL, session)` + `delegate_match` in one tx: stake + the house's half → vault | player |
+| 2 | ER (0 fee) | `log_move(actor, kind, value, seq)` for every swing/hit/block/power/heal, signed by the match's session key. The program tracks HP and rounds; when a side takes 2 rounds it decides the match and commits + undelegates it | session key |
+| 3 | Solana | `settle_ai(approve)` signed by the referee (Vercel `/api/referee`): win → 1.5× stake to the player; loss or rejected win → half the stake back, half to the house. Expired (player left) → paid as a loss, anyone may call. Referee silent 24 h → full refund | referee |
+
+PvP matches also stream `log_move` (each player logs only their own actions); their result is still decided by the two `report_result` calls.
+Referee key (devnet): `HKqnsJ2votVoWYWqUoZx85ThHQ83ZvsVHGa7To9SBt1W`, secret only in the Vercel env `REFEREE_KEY`.
+
+Test: `REFEREE_KEY_FILE=referee.json REFEREE_JS=../vendetta/api/referee.js node tests/ai_flow.mjs`
+Last devnet run: 1 SOL win paid 1.5 SOL; 0.1 SOL loss returned 0.05; a 3-second fake win was rejected and paid as a loss. ALL PASSED.
+
 ## Build (important: devnet only accepts SBPF v3 for new deploys)
 The Solana 3.1.9 toolchain builds SBPF v0 by default, which devnet now rejects with
 "Detected sbpf_version required by the executable which are not enabled". Build with

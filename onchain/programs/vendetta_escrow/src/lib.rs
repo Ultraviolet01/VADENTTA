@@ -236,7 +236,10 @@ pub mod vendetta_escrow {
     /// Every swing, hit, block, power and heal lands here in real time. The program keeps
     /// HP, rounds and per-side totals. In an AI match the player's client logs both sides,
     /// and the match is decided (and sent back to Solana) the moment a side wins 2 rounds.
-    pub fn log_move(ctx: Context<LogMove>, actor: u8, kind: u8, value: u8) -> Result<()> {
+    pub fn log_move(ctx: Context<LogMove>, actor: u8, kind: u8, value: u8, seq: u32) -> Result<()> {
+        // `seq` (the client's running move counter) makes every move's transaction unique,
+        // so two identical hits in a row are never dropped as duplicates.
+        let _ = seq;
         require!(actor == 1 || actor == 2, VdError::BadWinner);
         require!(kind <= MV_HEAL, VdError::BadMove);
         let decided;
@@ -321,8 +324,6 @@ pub mod vendetta_escrow {
             let h = ctx.accounts.house.to_account_info();
             let keep = Rent::get()?.minimum_balance(h.data_len());
             require!(h.lamports().saturating_sub(bonus) >= keep, VdError::HouseEmpty);
-            **h.try_borrow_mut_lamports()? -= bonus;
-            **ctx.accounts.vault.to_account_info().try_borrow_mut_lamports()? += bonus;
         }
         let now = Clock::get()?.unix_timestamp;
         let m = &mut ctx.accounts.game;
@@ -341,6 +342,9 @@ pub mod vendetta_escrow {
         m.first_report_at = 0;
         m.init_fight(MODE_AI, session);
         pay_in(&ctx.accounts.player, &ctx.accounts.vault, &ctx.accounts.system_program, stake)?;
+        // the house's half moves after the CPI (direct lamport edits can't precede a CPI)
+        **ctx.accounts.house.to_account_info().try_borrow_mut_lamports()? -= bonus;
+        **ctx.accounts.vault.to_account_info().try_borrow_mut_lamports()? += bonus;
         emit!(MatchEvent { match_id, kind: 7 });
         Ok(())
     }
