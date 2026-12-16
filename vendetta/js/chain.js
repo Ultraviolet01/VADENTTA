@@ -78,17 +78,20 @@ export const newPublicCode = () => '0' + Array.from({ length: 4 }, () => QC[Math
 const PUB_LO = codeToId('00000'), PUB_HI = codeToId('0ZZZZ');
 export const idToCode = id => { let n = BigInt(id) - 7_000_000_000n, s = ''; for (let i = 0; i < 5; i++) { s = (n % 36n).toString(36).toUpperCase() + s; n /= 36n; } return s; };
 /** Open public matches at this stake, oldest first (excluding mine). */
+// stakeSol: exact stake, or null for every stake (then filter/sort by the caller)
 export async function openPublicMatches(stakeSol, exclude = null) {
-  const lam = BigInt(Math.round(stakeSol * LAMPORTS_PER_SOL));
-  const stakeBytes = le64(lam);
-  const list = await base.getProgramAccounts(CFG.program, { commitment: 'confirmed', filters: [
-    { memcmp: { offset: 0, bytes: bs58(DISC.Match) } },
-    { memcmp: { offset: 80, bytes: bs58(stakeBytes) } },
-    { memcmp: { offset: 88, bytes: bs58([0]) } },   // status OPEN
-  ] });
+  const filters = [{ memcmp: { offset: 0, bytes: bs58(DISC.Match) } }, { memcmp: { offset: 88, bytes: bs58([0]) } }];   // status OPEN
+  if (stakeSol != null) filters.push({ memcmp: { offset: 80, bytes: bs58(le64(BigInt(Math.round(stakeSol * LAMPORTS_PER_SOL)))) } });
+  const list = await base.getProgramAccounts(CFG.program, { commitment: 'confirmed', filters });
   const now = Date.now() / 1000;
   return list.map(a => decodeMatch(a.account.data)).filter(m => m && m.id >= PUB_LO && m.id <= PUB_HI && m.deadline > now + 60
     && !(exclude && m.playerA.equals(exclude))).sort((a, b) => a.createdAt - b.createdAt);
+}
+/** Open public matches you can join with at most maxSol: your exact stake first, then the
+ *  closest lower stakes; oldest first within a stake. */
+export async function joinablePublicMatches(maxSol, exclude = null) {
+  const all = await openPublicMatches(null, exclude);
+  return all.filter(m => m.stakeSol <= maxSol + 1e-9).sort((a, b) => b.stakeSol - a.stakeSol || a.createdAt - b.createdAt);
 }
 function bs58(bytes) {
   const A = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'; let n = 0n;

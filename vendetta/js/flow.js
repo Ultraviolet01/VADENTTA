@@ -145,7 +145,16 @@ if (page.startsWith('Stake_Screen')) {
   } else if (mode === 'online') {
     // ---- Find a Match: the open public matches on-chain are the queue ----
     oppLine.textContent = 'OPPONENT · SEARCHING';
-    st.textContent = 'Choose a stake · you will be paired with a fighter at the same stake';
+    st.textContent = 'Choose your max stake · you are paired at that stake or the closest one below it';
+    document.querySelector('.esc').textContent = 'Your stake is a maximum: if someone is waiting at a lower stake you fight them at theirs. Stakes are held in an on-chain escrow; the winner takes the pot. Leave mid-fight and you forfeit.';
+    const amtBtns = [...document.querySelectorAll('#amt button')], base = amtBtns.map(b => b.textContent);
+    const counts = async () => {
+      const open = await chain.openPublicMatches(null, chain.walletKey()).catch(() => null); if (!open) return;
+      const n = open.length;
+      amtBtns.forEach((b, i) => { const c = open.filter(m => Math.abs(m.stakeSol - +base[i]) < 1e-9).length; b.dataset.n = c; b.title = c + ' waiting'; b.style.boxShadow = c ? '0 0 0 1.5px #6fd18b inset' : ''; });
+      if (!searching && !busy) st.textContent = n ? `${n} fighter${n > 1 ? 's' : ''} waiting · ` + amtBtns.filter(b => +b.dataset.n).map((b, i) => `${b.dataset.n} at ${b.textContent}`).join(', ') : 'Nobody waiting right now · lock a stake and the next fighter joins you';
+    };
+    counts(); const cTimer = setInterval(() => { if (busy && !searching) return clearInterval(cTimer); counts(); }, 5000);
     let mine = null, searching = false;
     const enterOnline = async (code, role) => {
       setRoom({ code, role });
@@ -155,10 +164,12 @@ if (page.startsWith('Stake_Screen')) {
       const q = new URLSearchParams({ p1: me, p2: opp || 'HAVOC', mode, stake: String(amount), room: code, role, next: 'Fight_HUD.html' });
       window.stakeLocked(); setTimeout(() => VD.go('Versus_Screen.html?' + q), 1400);
     };
-    const tryJoin = async (exclude) => {
-      for (const m of await chain.openPublicMatches(amount, exclude)) {
+    const tryJoin = async (exclude, below = Infinity) => {
+      for (const m of await chain.joinablePublicMatches(amount, exclude)) {
+        if (m.stakeSol >= below) continue;
         const code = chain.idToCode(m.id);
         try {
+          if (m.stakeSol !== amount) { VD.toast('MATCH AT ' + m.stakeSol + ' SOL', `Closest opponent is at ${m.stakeSol} SOL (under your ${amount} max), so you stake ${m.stakeSol}.`, 'info', 5000); amount = m.stakeSol; $('#each').textContent = amount + ' SOL'; $('#win').textContent = 'WINNER TAKES ' + +(amount * 2).toFixed(3) + ' SOL'; }
           st.textContent = 'Opponent found · approve the stake in your wallet…';
           const sig = await chain.joinMatch(m.id, me);
           VD.toast('MATCH FOUND', `Pot is ${+(amount * 2).toFixed(3)} SOL. <a href="${chain.explorer(sig)}" target="_blank" style="color:#f5c84b">View transaction</a>`, 'ok', 6000);
@@ -179,9 +190,12 @@ if (page.startsWith('Stake_Screen')) {
         const s = Math.floor((Date.now() - t0) / 1000);
         st.textContent = `Searching for an opponent at ${amount} SOL… ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
         // two players opened a match at the same moment: the newer one cancels and joins the older
-        const older = (await chain.openPublicMatches(amount, chain.walletKey()).catch(() => [])).find(o => m && o.createdAt < m.createdAt);
-        if (older) {
-          searching = false; st.textContent = 'Found an earlier opponent · switching…';
+        // someone else is waiting that we can take: an older match at our stake (two players
+        // opened at once: the newer one switches), or any match at a lower stake
+        const others = await chain.joinablePublicMatches(amount, chain.walletKey()).catch(() => []);
+        const better = m && others.find(o => o.stakeSol < amount || o.createdAt < m.createdAt);
+        if (better) {
+          searching = false; st.textContent = `Opponent waiting at ${better.stakeSol} SOL · switching…`;
           try { await chain.cancelMatch(id); if (await tryJoin(chain.walletKey())) return; } catch (e) { console.warn(e); }
           return fail(new Error('switch failed'));
         }

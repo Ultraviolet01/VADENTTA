@@ -37,7 +37,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await p.goto(URL + `Stake_Screen.html?mode=${ONLINE ? 'online' : 'friend'}&p1=${f}`);
   }
   if (ONLINE) {
-    await sleep(3000); await pa.click('#amt button:nth-child(2)'); await pb.click('#amt button:nth-child(2)');
+    await sleep(3000); await pa.click(`#amt button:nth-child(${process.env.P1_BTN || 2})`); await pb.click('#amt button:nth-child(2)');
     await pa.click('#lock'); console.log('player 1 searching…');
     for (let i = 0; i < 40 && !/Searching/.test(await pa.$eval('#st', e => e.textContent)); i++) await sleep(1000);
     console.log('p1:', await pa.$eval('#st', e => e.textContent));
@@ -50,6 +50,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   }
   // both go Versus -> Fight on their own
   for (let i = 0; i < 120; i++) { const u = [pa.url(), pb.url()]; if (u.every(x => x.includes('Fight_HUD'))) break; await sleep(1000); }
+  if (process.env.PAIR_ONLY) { console.log('paired:', pa.url().split('?')[1], '|', pb.url().split('?')[1]); await browser.close(); return; }
   console.log('in fight:', pa.url().split('/').pop().slice(0, 60), '|', pb.url().split('/').pop().slice(0, 60));
   // wait for the round to start on both, then mash: host attacks hard, guest mostly walks/blocks
   let t0 = Date.now(), started = false;
