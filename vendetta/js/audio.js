@@ -12,13 +12,19 @@
   const gain = ctx && ctx.createGain(); if (gain) { gain.gain.value = muted ? 0 : sfxVol; gain.connect(ctx.destination); }
   const cache = {};   // file → Promise<AudioBuffer|null>
 
+  // sound/manifest.json lists the files present (run tools/sound_manifest.py after adding sounds).
+  // With it, missing files are never requested, so the console stays clean. Without it, every name is probed.
+  const manifest = fetch(DIR + 'sound/manifest.json').then(r => r.ok ? r.json() : null).then(l => l && new Set(l)).catch(() => null);
   function load(file) {
     if (!ctx) return Promise.resolve(null);
-    if (!(file in cache)) cache[file] = fetch(DIR + 'sound/' + file)
+    if (!(file in cache)) cache[file] = manifest.then(m => m && !m.has(file) ? null : fetchBuf(file));
+    return cache[file];
+  }
+  function fetchBuf(file) {
+    return fetch(DIR + 'sound/' + file)
       .then(r => r.ok ? r.arrayBuffer() : null)
       .then(b => b ? new Promise(res => ctx.decodeAudioData(b, res, () => res(null))) : null)
       .catch(() => null);
-    return cache[file];
   }
   // name → list of loaded buffers (variants _1.._3, else the plain file)
   const sets = {};
@@ -45,9 +51,12 @@
     wantMusic = name && { name, loop };
     if (music) { music.pause(); music = null; }
     if (!name) return;
-    const a = new Audio(DIR + 'sound/' + name + '.mp3'); a.loop = loop; a.volume = muted ? 0 : musVol;
-    a.onerror = () => { if (music === a) music = null; };
-    music = a; a.play().catch(() => {});
+    manifest.then(m => {
+      if ((m && !m.has(name + '.mp3')) || !wantMusic || wantMusic.name !== name) return;
+      const a = new Audio(DIR + 'sound/' + name + '.mp3'); a.loop = loop; a.volume = muted ? 0 : musVol;
+      a.onerror = () => { if (music === a) music = null; };
+      music = a; a.play().catch(() => {});
+    });
   }
   function unlock() {
     if (ctx && ctx.state === 'suspended') ctx.resume();
