@@ -104,6 +104,16 @@
     }
   });
 
+  // Versus screen: a fighter's taunt line ("I am unbeatable, fight me!") when their taunt plays (T = player 1, Y = player 2),
+  // and once from the opponent shortly after the screen opens. Fighters without a line stay silent.
+  if (/Versus_Screen/.test(location.pathname)) {
+    const Q = new URLSearchParams(location.search), who = { a: (Q.get('p1') || 'VIPER').toLowerCase(), b: (Q.get('p2') || 'HAVOC').toLowerCase() }, last = {};
+    const say = k => { const n = performance.now(); if (n - (last[k] || -1e9) < 3500) return; last[k] = n; play(who[k] + '_versus', { jitter: 0 }); };
+    addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (k === 't') say('a'); if (k === 'y') say('b'); });
+    addEventListener('vdTaunt', e => say(e.detail));
+    setTimeout(() => say('b'), 2200);
+  }
+
   // Page music: the main theme everywhere except the fight (arena music) and the result screens (stings).
   const page = location.pathname.split('/').pop();
   if (/Victory_Screen/.test(page)) setMusic('victory_sting', false);
