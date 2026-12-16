@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { VFX } from './vfx.js';
 
-const HURT_R = .42;         // hurtbox half-width around a fighter's root (m)
+const HURT_R = .34;         // hurtbox half-width around a fighter's root (m); tighter so near-misses don't count
 const COMBO_WINDOW = .7;    // combo resets after the target is free this long
 // Global damage tuning: aims for ~1 min rounds / ~3 min best-of-3 vs the AI. ?dmg= overrides for testing.
 const DMG_SCALE = +(new URLSearchParams(location.search).get('dmg') || 1.3);

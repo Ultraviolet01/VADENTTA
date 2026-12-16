@@ -6,6 +6,7 @@ import { instance, inPlace } from './assets.js';
 
 const FADE = .12;
 const MIN_GAP = .75;          // fighters cannot overlap closer than this (m)
+const BODY = .22;             // strike lands this far past the target's root (front of the torso)
 const STRIKE = 2.1;           // playback multiplier through the strike frames
 const RECOVER = 1.6;          // playback multiplier after the last strike
 const _v = new THREE.Vector3(), _h = new THREE.Vector3();
@@ -105,7 +106,7 @@ export class Fighter {
 
   startAttack(key) {
     const mv = this.def.moves[key]; if (!mv || !mv.hits) return false;
-    this.attack = { key, mv, next: 0, lunge: mv.lunge };
+    this.attack = { key, mv, next: 0, lunge: mv.lunge + .35, back: mv.ext > .5 ? .45 : .2 };
     this.setState('attack');
     this.play(mv.clip, { loop: false, speed: mv.speed, restart: true, fade: .08 });
     if (this.onAttack) this.onAttack(mv);
@@ -152,13 +153,20 @@ export class Fighter {
         // timing curve: normal startup, fast through the strike, quick recovery
         const inStrike = mv.hits.some(h => tt > h - .12 && tt < h + .05);
         act.timeScale = mv.speed * (inStrike ? STRIKE : tt > last ? RECOVER : 1);
-        // lunge-to-connect: slide in during startup until the opponent is in reach
-        if (tt < first && a.lunge > 0) {
-          const gap = Math.abs(opp.x - this.x) - mv.reach * .85;
-          if (gap > 0) { const s = Math.min(gap, a.lunge, 4 * dt); this.x += toOpp * s; a.lunge -= s; }
+        // spacing: before each strike, step in (or back off) so the fist / blade / spear tip lands on the body
+        // instead of short in the air or deep through it. The step budget is the move's lunge (+ a little extra).
+        if (a.next < mv.hits.length && tt < mv.hits[a.next] && !opp.invulnerable) {
+          const ideal = mv.reach - BODY;                       // root-to-root distance where the tip meets the body surface
+          const gap = Math.abs(opp.x - this.x) - ideal;
+          if (gap > .05 && a.lunge > 0) { const s = Math.min(gap, a.lunge, 10 * dt); this.x += toOpp * s; a.lunge -= s; }
+          else if (gap < -.25 && a.back > 0) {
+            const s = Math.min(-gap - .15, a.back, 9 * dt), nx = arena.clampX(this.x - toOpp * s), moved = Math.abs(nx - this.x);
+            this.x = nx; a.back -= s;
+          }
         }
         while (a.next < mv.hits.length && tt >= mv.hits[a.next]) {
           a.next++; this.model.updateMatrixWorld(true);
+          a.lunge = Math.max(a.lunge, .45); a.back = Math.max(a.back, mv.ext > .5 ? .25 : 0);   // fresh step budget for the next hit of a string
           const p = this.bones[mv.bone].getWorldPosition(new THREE.Vector3());
           const base = p.clone(); p.x += this.facing * mv.ext;
           events.push({ mv, point: p, base });   // weapon = segment base → point

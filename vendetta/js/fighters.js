@@ -19,7 +19,7 @@ export const FIGHTERS = {
       ko: 'Knocked Down', win: 'Victory', getUp: 'Getting Up',
     },
     moves: {
-      light: { clip: 'Sword And Shield Slash 2', bone: 'RightHand', ext: .3, dmg: 6, stun: .35, speed: 1.5, end: .7, lunge: .7 },
+      light: { clip: 'Sword And Shield Slash 2', bone: 'RightHand', ext: .3, dmg: 7, stun: .35, speed: 1.5, end: .7, lunge: .7 },
       combo: { clip: 'Two Hand Sword Combo', bone: 'RightHand', ext: .3, dmg: 5, stun: .3, speed: 1.6, end: .85, lunge: .9, multi: 3 },
       thrust: { clip: 'Stabbing', bone: 'RightHand', ext: .35, dmg: 8, stun: .4, speed: 1.6, end: .65, lunge: 1.0 },
       kick: { clip: 'Mma Kick', bone: 'RightFoot', ext: .05, dmg: 6, stun: .4, speed: 1.5, end: .7, lunge: .6 },
@@ -27,7 +27,7 @@ export const FIGHTERS = {
     },
     powers: {
       q: { id: 'dustBlind', name: 'DUST BLIND', cd: 5, cast: 'Withdrawing Sword', castSpeed: 2 },
-      e: { id: 'bladeDash', name: 'BLADE DASH', cd: 7.5, cast: 'Stabbing', castSpeed: 2.2, dmg: 12 },
+      e: { id: 'bladeDash', name: 'BLADE DASH', cd: 7, cast: 'Stabbing', castSpeed: 2.2, dmg: 12 },
     },
   },
   HAVOC: {
