@@ -773,6 +773,10 @@
         {
           "name": "value",
           "type": "u8"
+        },
+        {
+          "name": "seq",
+          "type": "u32"
         }
       ]
     },
