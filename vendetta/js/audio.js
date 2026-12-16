@@ -91,6 +91,12 @@
     addEventListener('fighterSelected', () => play('ui_lockin', { jitter: 0 }));
   }
 
+  // Stake screen: coins when the stake locks (wraps the page's own stakeLocked hook).
+  if (/Stake_Screen/.test(location.pathname)) addEventListener('load', () => {
+    const orig = window.stakeLocked;
+    if (typeof orig === 'function') window.stakeLocked = (...a) => { play('stake_lock', { jitter: 0 }); return orig(...a); };
+  });
+
   // Page music: the main theme everywhere except the fight (arena music) and the result screens (stings).
   const page = location.pathname.split('/').pop();
   if (/Victory_Screen/.test(page)) setMusic('victory_sting', false);
