@@ -132,6 +132,8 @@ combat.onEvent = (type, d) => {
   if (type === 'hit' || type === 'ko') {
     SND.play(d.heavy ? 'hit_heavy' : HIT_SND[d.att.def.name] || 'hit_light', { vol: d.heavy ? 1 : .85, fallback: 'hit_light' });
     if (d.att.combo > 1) SND.play('combo_tick', { vol: .5, rate: 1 + .06 * Math.min(d.att.combo, 8), jitter: 0 });
+    // eager taunt ("Come on!") on the 3rd hit of a combo: half the time, at most once per 10 s per fighter
+    if (d.att.combo === 3 && type === 'hit' && Math.random() < .5 && (performance.now() - (d.att.tauntAt || -1e9)) > 10000) { d.att.tauntAt = performance.now(); setTimeout(() => voice(d.att, 'taunt'), 250); }
     if (type === 'ko') {
       voice(d.def, 'ko');
       // Viper's blade finish has its own fatal slice + thud; everyone else gets the cinematic slam and a body fall
