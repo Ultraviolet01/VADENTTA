@@ -136,4 +136,4 @@ const clk=new THREE.Clock();let t=0;
 </script><script>/* fix: shrink the info panel to fit between the title and the fighter thumbnails */
 (()=>{const fit=()=>{const p=document.querySelector('.panel'),k=document.getElementById('pick');if(!p||!k)return;p.style.transform='none';
 const room=k.getBoundingClientRect().top-24-innerHeight*.14,h=p.offsetHeight;p.style.transform=h>room?`scale(${Math.max(.55,room/h)})`:'none'};
-addEventListener('resize',fit);addEventListener('load',fit);new MutationObserver(fit).observe(document.querySelector('.panel'),{childList:true,subtree:true,characterData:true});setTimeout(fit,500)})()</script><script src="js/audio.js"></script></body></html>
+addEventListener('resize',fit);addEventListener('load',fit);new MutationObserver(fit).observe(document.querySelector('.panel'),{childList:true,subtree:true,characterData:true});setTimeout(fit,500)})()</script><script src="js/pcgate.js"></script><script src="js/audio.js"></script></body></html>

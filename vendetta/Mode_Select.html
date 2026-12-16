@@ -51,4 +51,4 @@ const cv=document.getElementById('cv'),g=cv.getContext('2d');let W,H;const fit=(
 const E=Array.from({length:80},()=>({x:Math.random(),y:Math.random(),v:.4+Math.random(),s:Math.random()}));let t=0;
 (function L(){t+=.016;g.clearRect(0,0,W,H);for(const p of E){p.y-=.001*p.v;p.x+=Math.sin(t+p.s*9)*.0005;if(p.y<0){p.y=1;p.x=Math.random()}
  g.globalAlpha=.2+.5*Math.abs(Math.sin(t*2+p.s*20));g.fillStyle='#ff8a2a';g.beginPath();g.arc(p.x*W,p.y*H,1+p.s*1.8,0,7);g.fill()}g.globalAlpha=1;requestAnimationFrame(L)})();
-</script><script src="js/audio.js"></script></body></html>
+</script><script src="js/pcgate.js"></script><script src="js/audio.js"></script></body></html>
