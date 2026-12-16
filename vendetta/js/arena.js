@@ -2,6 +2,7 @@
 // GLB's GameCamera, adds lights/fog, ambient effects, and exposes bounds/spawns.
 import * as THREE from 'three';
 import { loadGLB, loadTexture } from './assets.js';
+import { buildTidal, tidalSky } from './tidal.js';
 
 export const ARENAS = {
   sandtemple: {
@@ -14,6 +15,11 @@ export const ARENAS = {
     key: [0xb8c8ff, 2.6], fill: [0x7088b8, 0.9], hemi: [0xaabbee, 0x223044, 1.1], front: [0xfff0e0, 1.8], rim: [0x9fd0ff, 3.2],
     fog: [0x141a2e, 12, 28], dust: 0x8899bb,
   },
+  tidal: { // Tidal Shrine (Siren): built from CC0 Kenney pieces, see tidal.js
+    build: true,
+    key: [0xcfe8ff, 1.6], fill: [0x5fa8c8, .6], hemi: [0x9fd8f0, 0x14303c, .6], front: [0xfff4e8, 1.3], rim: [0x7fe8ff, 2.6],
+    fog: [0x0f2e3e, 10, 30], dust: 0xbfefff,
+  },
 };
 
 const MIN_CAM_Z = 3; // closer than this shows the backdrop edge
@@ -23,7 +29,8 @@ export class Arena {
 
   async load(scene) {
     const d = this.def;
-    const [g, bg] = await Promise.all([loadGLB(d.glb, d.size), loadTexture(d.bg)]);
+    const [g, bg] = d.build ? [{ scene: await buildTidal() }, tidalSky()] : await Promise.all([loadGLB(d.glb, d.size), loadTexture(d.bg)]);
+    this.tick = g.scene.userData.tick;
     this.scene = scene;
     scene.add(g.scene);
     scene.background = bg;
@@ -69,7 +76,7 @@ export class Arena {
     this.flames = []; this.fireLights = [];
     g.scene.traverse(o => {
       if (o.isDirectionalLight && !o.userData.vd) o.intensity = 0;
-      if (o.isPointLight) { o.intensity = 14; o.distance = 12; o.decay = 2; }
+      if (o.isPointLight && !o.userData.vd) { o.intensity = 14; o.distance = 12; o.decay = 2; }
       if (o.material && o.material.name === 'ForgeGlow' && !o.material.userData.vdDim) {
         // forge mouth: a deep ember, not a flat yellow card
         o.material.emissiveIntensity = .35; o.material.userData.vdDim = 1;
@@ -79,7 +86,7 @@ export class Arena {
         // brazier fire: visible flame, dimmed so it doesn't wash the scene (user request)
         o.traverse(m => { if (m.material) { m.material = m.material.clone(); if (m.material.emissive) m.material.emissiveIntensity *= .15; } });
       }
-      if (o.isPointLight) {
+      if (o.isPointLight && !o.userData.vd) {
         const blue = new THREE.Color(o.color).b > new THREE.Color(o.color).r;
         if (blue) this.blueLights.push({ o, i: o.intensity }); else { o.intensity = 1; o.distance = 3; this.fireLights.push({ o, i: 1 }); }   // soft local firelight
       }
@@ -128,6 +135,7 @@ export class Arena {
     for (const l of this.fireLights) l.o.intensity = l.i * (.8 + Math.random() * .4);
     if (this.flashT > 0) this.flashT -= dt;
     for (const l of this.blueLights) l.o.intensity = l.i * (this.flashT > 0 ? 3 : 1);
+    if (this.tick) this.tick(t);
     if (this.chains) this.chains.rotation.z = Math.sin(t * .7) * .04;
 
     const p = this.dust.geometry.attributes.position;
