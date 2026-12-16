@@ -29,7 +29,8 @@ ids.forEach((id, i) => {
   ports[i].style.cssText = `background:#14110f url(Face_${id[0] + id.slice(1).toLowerCase()}.png) center/cover` + (i ? ';transform:scaleX(-1)' : '');
 });
 const pot = document.querySelector('.pot'), er = document.querySelector('.er');
-if (mode === 'ai' || !stake) { pot.style.display = 'none'; er.style.display = 'none'; }
+if (!stake) { pot.style.display = 'none'; er.style.display = 'none'; }
+else if (mode === 'ai') pot.textContent = `STAKE ${stake} SOL · WIN ${+(stake * 1.5).toFixed(3)}`;
 else pot.textContent = `POT · ${+(stake * 2).toFixed(3)} SOL`;
 
 HUD.loading(0);
@@ -166,6 +167,21 @@ match.onEvent = (type) => {
 if (sessionStorage.getItem('vd.capture') !== '1') SND.music(arenaId === 'stormforge' ? 'fight_stormforge' : 'fight_sandtemple');
 game.step = (dt) => match.step(dt);
 
+// ---- Live on the MagicBlock rollup: staked fights stream every move (js/live.js).
+const aiStake = mode === 'ai' && stake > 0 ? JSON.parse(sessionStorage.getItem('vd.ai') || 'null') : null;
+const liveRoom = mode === 'friend' && stake > 0 ? JSON.parse(sessionStorage.getItem('vd.room') || 'null') : null;
+if (aiStake || liveRoom) (async () => {
+  try {
+    const [chain, { startLive }] = await Promise.all([import('./chain.js'), import('./live.js')]);
+    if (aiStake) { startLive(game, BigInt(aiStake.id), { ai: true }); return; }
+    const id = chain.codeToId(liveRoom.code);
+    await chain.connect(true).catch(() => {});
+    const m = await chain.fetchMatch(id).catch(() => null);
+    if (m && !m.delegated && m.statusName === 'LOCKED') await chain.delegateMatch(id).catch(() => {});   // the other player may beat us to it
+    startLive(game, id, { ai: false, mySide: liveRoom.role === 'host' ? 1 : 2 });
+  } catch (e) { console.warn('[live]', e); }
+})();
+
 /** Leave for Victory / Defeat with the match result (from P1's point of view). */
 game.leave = async (r) => {
   const q = new URLSearchParams({ mode, p1: ids[0], p2: ids[1], stake: String(stake) });
@@ -196,18 +212,36 @@ game.leave = async (r) => {
       return;
     }
   }
+  // Staked AI fight: the rollup decided it from the move log; the referee pays out.
+  let aiRes = null;
+  if (aiStake) {
+    const { finishAi } = await import('./live.js');
+    let lastSay = '';
+    const say = t => { if (t === lastSay) return; lastSay = t; VD.toast('SETTLING ON-CHAIN', t, 'info', 6000); };
+    try {
+      aiRes = await finishAi(BigInt(aiStake.id), say);
+      if (aiRes.sig) q.set('tx', aiRes.sig);
+      sessionStorage.removeItem('vd.ai');
+      if (aiRes.outcome === 'win' && !r.p1Won) VD.toast('THE CHAIN SAYS YOU WON', 'The rollup\'s move log decided this one.', 'ok', 6000);
+      if (aiRes.outcome === 'loss' && r.p1Won) VD.toast('RESULT REJECTED', aiRes.reason || 'The referee did not accept this win.', 'err', 8000);
+    } catch (e) {
+      console.error(e);
+      VD.toast('SETTLEMENT PENDING', 'Your stake is safe in escrow. Go back to the title screen with your wallet connected to retry.', 'err', 9000);
+      return;
+    }
+  }
   const refunded = chainRes && chainRes.status !== 'DECIDED';
   if (refunded) q.set('refund', '1');
   q.set('mode', mode);
   if (r.p1Won) {
     q.set('w', r.winner); q.set('vs', r.loser); q.set('score', r.score);
-    q.set('pot', String(mode === 'ai' || refunded ? (refunded ? stake : 0) : +(stake * 2).toFixed(3)));
+    q.set('pot', String(aiRes ? (aiRes.outcome === 'win' ? +(stake * 1.5).toFixed(3) : 0) : mode === 'ai' || refunded ? (refunded ? stake : 0) : +(stake * 2).toFixed(3)));
     if (r.perfect) q.set('perfect', '1');
     q.set('hits', r.stats.hits); q.set('combo', r.stats.bestCombo); q.set('powers', r.stats.powers); q.set('time', r.time);
     VD.go('Victory_Screen.html?' + q);
   } else {
     q.set('me', ids[0]); q.set('w', r.winner); q.set('score', r.scoreP1);
-    if (mode === 'ai') q.set('stake', '0');
+    if (mode === 'ai') q.set('stake', aiRes ? String(+(stake / 2).toFixed(3)) : '0');   // AI loss costs half the stake
     VD.go('Defeat_Screen.html?' + q);
   }
 };

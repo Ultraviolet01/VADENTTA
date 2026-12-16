@@ -134,6 +134,110 @@
       "args": []
     },
     {
+      "name": "create_ai_match",
+      "docs": [
+        "Player vs AI: lock the stake (max 1 SOL) and the house's matching half in the vault.",
+        "Win: stake + half back (1.5x). Lose: half the stake back, the other half to the house."
+      ],
+      "discriminator": [
+        170,
+        120,
+        124,
+        88,
+        236,
+        220,
+        206,
+        82
+      ],
+      "accounts": [
+        {
+          "name": "player",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "house",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  104,
+                  111,
+                  117,
+                  115,
+                  101
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "game",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  116,
+                  99,
+                  104
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "match_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "match_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "match_id",
+          "type": "u64"
+        },
+        {
+          "name": "stake",
+          "type": "u64"
+        },
+        {
+          "name": "session",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
       "name": "create_match",
       "docs": [
         "Player A opens a match and locks their stake in the vault."
@@ -211,6 +315,10 @@
         {
           "name": "stake",
           "type": "u64"
+        },
+        {
+          "name": "session",
+          "type": "pubkey"
         }
       ]
     },
@@ -466,6 +574,58 @@
       "args": []
     },
     {
+      "name": "init_house",
+      "docs": [
+        "Deploy wallet: create the house pool that backs AI matches, naming the referee key.",
+        "Fund it with a plain SOL transfer to the house PDA."
+      ],
+      "discriminator": [
+        179,
+        199,
+        91,
+        87,
+        163,
+        192,
+        163,
+        183
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "house",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  104,
+                  111,
+                  117,
+                  115,
+                  101
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "referee",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
       "name": "join_match",
       "docs": [
         "Player B joins with the same stake. The pot is now locked."
@@ -537,7 +697,84 @@
           "address": "11111111111111111111111111111111"
         }
       ],
-      "args": []
+      "args": [
+        {
+          "name": "session",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
+      "name": "log_move",
+      "docs": [
+        "Ephemeral Rollup (zero fee, signed by a player's session key): one fight event.",
+        "Every swing, hit, block, power and heal lands here in real time. The program keeps",
+        "HP, rounds and per-side totals. In an AI match the player's client logs both sides,",
+        "and the match is decided (and sent back to Solana) the moment a side wins 2 rounds."
+      ],
+      "discriminator": [
+        194,
+        106,
+        64,
+        200,
+        245,
+        17,
+        106,
+        200
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "game",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  116,
+                  99,
+                  104
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "game.match_id",
+                "account": "Match"
+              }
+            ]
+          }
+        },
+        {
+          "name": "magic_program",
+          "address": "Magic11111111111111111111111111111111111111"
+        },
+        {
+          "name": "magic_context",
+          "writable": true,
+          "address": "MagicContext1111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "actor",
+          "type": "u8"
+        },
+        {
+          "name": "kind",
+          "type": "u8"
+        },
+        {
+          "name": "value",
+          "type": "u8"
+        }
+      ]
     },
     {
       "name": "process_undelegation",
@@ -707,6 +944,50 @@
       ]
     },
     {
+      "name": "set_referee",
+      "discriminator": [
+        130,
+        195,
+        201,
+        162,
+        170,
+        95,
+        231,
+        191
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "house",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  104,
+                  111,
+                  117,
+                  115,
+                  101
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "referee",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
       "name": "settle",
       "docs": [
         "Base layer (after undelegation): pay the pot to the winner, or refund both.",
@@ -779,9 +1060,168 @@
         }
       ],
       "args": []
+    },
+    {
+      "name": "settle_ai",
+      "docs": [
+        "Base layer, AI match back from the rollup: pay out.",
+        "Decided: the referee signs and approves (or rejects a suspicious win -> paid as a loss).",
+        "If the referee stays silent for REFEREE_WINDOW, anyone can refund both sides.",
+        "Expired (player left mid-fight): paid as a loss, anyone may call."
+      ],
+      "discriminator": [
+        88,
+        126,
+        47,
+        27,
+        250,
+        116,
+        237,
+        249
+      ],
+      "accounts": [
+        {
+          "name": "player_a",
+          "writable": true
+        },
+        {
+          "name": "house",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  104,
+                  111,
+                  117,
+                  115,
+                  101
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "game",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  116,
+                  99,
+                  104
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "game.match_id",
+                "account": "Match"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "game.match_id",
+                "account": "Match"
+              }
+            ]
+          }
+        },
+        {
+          "name": "referee",
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "approve",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "name": "withdraw_house",
+      "docs": [
+        "Deploy wallet: take SOL out of the house pool (it always keeps its rent)."
+      ],
+      "discriminator": [
+        226,
+        236,
+        222,
+        156,
+        198,
+        230,
+        70,
+        147
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "house",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  104,
+                  111,
+                  117,
+                  115,
+                  101
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
     }
   ],
   "accounts": [
+    {
+      "name": "House",
+      "discriminator": [
+        21,
+        145,
+        94,
+        109,
+        254,
+        199,
+        210,
+        151
+      ]
+    },
     {
       "name": "Match",
       "discriminator": [
@@ -828,7 +1268,7 @@
     {
       "code": 6000,
       "name": "BadStake",
-      "msg": "Stake must be between 0.01 and 5 SOL"
+      "msg": "Stake out of range (0.01-5 SOL, max 1 SOL against the AI)"
     },
     {
       "code": 6001,
@@ -874,13 +1314,56 @@
       "code": 6009,
       "name": "UseForfeit",
       "msg": "One player reported: use claim_forfeit"
+    },
+    {
+      "code": 6010,
+      "name": "WrongMode",
+      "msg": "Not allowed in this match mode"
+    },
+    {
+      "code": 6011,
+      "name": "BadMove",
+      "msg": "Bad move"
+    },
+    {
+      "code": 6012,
+      "name": "HouseEmpty",
+      "msg": "The house pool is too low for this stake"
+    },
+    {
+      "code": 6013,
+      "name": "NeedReferee",
+      "msg": "The referee must sign this result"
     }
   ],
   "types": [
     {
+      "name": "House",
+      "docs": [
+        "AI-match bank. Its lamports are the pool; `referee` signs AI results."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "referee",
+            "type": "pubkey"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
       "name": "Match",
       "docs": [
-        "Delegated to the ER during the fight. 8 + 106 bytes (well under the 10,240 B commit cap)."
+        "Delegated to the ER during the fight. 8 + 205 bytes (well under the 10,240 B commit cap)."
       ],
       "type": {
         "kind": "struct",
@@ -936,6 +1419,58 @@
           {
             "name": "first_report_at",
             "type": "i64"
+          },
+          {
+            "name": "mode",
+            "type": "u8"
+          },
+          {
+            "name": "session_a",
+            "type": "pubkey"
+          },
+          {
+            "name": "session_b",
+            "type": "pubkey"
+          },
+          {
+            "name": "hp_a",
+            "type": "u8"
+          },
+          {
+            "name": "hp_b",
+            "type": "u8"
+          },
+          {
+            "name": "rounds_a",
+            "type": "u8"
+          },
+          {
+            "name": "rounds_b",
+            "type": "u8"
+          },
+          {
+            "name": "moves_a",
+            "type": "u16"
+          },
+          {
+            "name": "moves_b",
+            "type": "u16"
+          },
+          {
+            "name": "dmg_a",
+            "type": "u32"
+          },
+          {
+            "name": "dmg_b",
+            "type": "u32"
+          },
+          {
+            "name": "decided_at",
+            "type": "i64"
+          },
+          {
+            "name": "log_hash",
+            "type": "u64"
           }
         ]
       }

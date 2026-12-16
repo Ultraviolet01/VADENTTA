@@ -21,6 +21,12 @@ if (page.startsWith('Title_Screen')) {
   const show = ({ pk, bal }) => window.setWallet && window.setWallet(pk.toString(), +bal.toFixed(3));
   // Retry any staked match whose settlement didn't finish (closed tab, network error…).
   const resume = async () => {
+    const ap = JSON.parse(localStorage.getItem('vd.aiPending') || 'null');
+    if (ap) {
+      const { finishAi } = await import('./live.js');
+      finishAi(BigInt(ap.id)).then(r => VD.toast('AI DUEL SETTLED', r.outcome === 'win' ? 'Your winnings were paid out.' : 'Half your stake was returned.', 'ok', 6000))
+        .catch(e => { console.error(e); if (/not.*exist|closed/i.test(e.message)) localStorage.removeItem('vd.aiPending'); });
+    }
     const p = JSON.parse(localStorage.getItem('vd.pending') || 'null'); if (!p) return;
     const { finishMatch } = await import('./settle.js');
     VD.toast('FINISHING YOUR DUEL', 'Room ' + p.code + ' still has stakes in escrow — settling now.', 'info', 6000);
@@ -100,7 +106,43 @@ if (page.startsWith('Stake_Screen')) {
     $('#each').textContent = sol + ' SOL'; $('#win').textContent = 'WINNER TAKES ' + +(sol * 2).toFixed(3) + ' SOL';
   };
 
-  if (mode !== 'friend' || !r) {
+  if (mode === 'ai') {
+    // ---- vs the AI: house-backed stake, max 1 SOL. Win 1.5x, lose half. ----
+    const opp = (P.get('p2') || 'HAVOC').toUpperCase();
+    setOpp(opp); oppLine.textContent = 'OPPONENT · HOUSE AI';
+    const AMTS = [0.1, 0.25, 0.5, chain.AI_MAX];
+    const btns = [...document.querySelectorAll('#amt button')];
+    const show = v => {
+      amount = v; btns.forEach(b => b.classList.toggle('on', +b.textContent === v));
+      $('#each').textContent = v + ' SOL';
+      $('#win').textContent = `WIN ${+(v * 1.5).toFixed(3)} SOL · LOSE, GET ${+(v / 2).toFixed(3)} BACK`;
+    };
+    btns.forEach((b, i) => { b.textContent = AMTS[i]; b.onclick = () => show(AMTS[i]); });
+    document.querySelector('.pot .s').textContent = 'YOU STAKE';
+    document.querySelector('.esc').innerHTML = 'Your stake and the house\'s half lock on-chain. Every move streams to a MagicBlock Ephemeral Rollup, and the payout lands the moment the fight ends. One wallet signature. <a href="#" id="free" style="color:#f5c84b">Fight for free instead</a>';
+    $('#free').onclick = e => { e.preventDefault(); VD.go(`Versus_Screen.html?mode=ai&stake=0&p1=${me}&p2=${opp}`); };
+    show(.1);
+    st.textContent = 'Choose a stake · max ' + chain.AI_MAX + ' SOL against the AI';
+    chain.houseBalance().then(h => { if (h < .06) { lock.disabled = true; st.textContent = 'The house pool is empty right now. Fight for free below.'; } }).catch(() => {});
+    addEventListener('stakeRequested', async () => {
+      if (busy) return; busy = true;
+      try {
+        await ensureWallet();
+        if (amount > chain.AI_MAX) { busy = false; return window.stakeError('failed'); }
+        const sol = await chain.balance();
+        if (sol < amount + .015) { busy = false; return window.stakeError('funds'); }
+        if ((await chain.houseBalance()) < amount / 2 + .002) { busy = false; VD.toast('HOUSE POOL LOW', 'The house cannot cover that stake right now. Try a smaller one.', 'err'); return window.stakeError('failed'); }
+        const id = chain.aiMatchId();
+        st.textContent = 'Approve the stake in your wallet…';
+        const sig = await chain.createAiMatch(id, amount, me, opp);
+        sessionStorage.setItem('vd.ai', JSON.stringify({ id: String(id), stake: amount }));
+        localStorage.setItem('vd.aiPending', JSON.stringify({ id: String(id) }));
+        VD.toast('STAKE LOCKED', `${amount} SOL + the house's ${amount / 2} SOL are in escrow. <a href="${chain.explorer(sig)}" target="_blank" style="color:#f5c84b">View transaction</a>`, 'ok', 6000);
+        window.stakeLocked();
+        setTimeout(() => VD.go(`Versus_Screen.html?mode=ai&stake=${amount}&p1=${me}&p2=${opp}`), 1400);
+      } catch (e) { fail(e); }
+    });
+  } else if (mode !== 'friend' || !r) {
     lock.disabled = true;
     st.textContent = mode === 'online' ? 'Online staking opens when matchmaking goes live.' : 'Create or join a room first.';
   } else {

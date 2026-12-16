@@ -2,7 +2,7 @@
 // No bundler: web3.js comes from jsdelivr as an ES module. Instructions are built by hand
 // from the program IDL (onchain/idl/vendetta_escrow.json) to keep the page light.
 import {
-  Connection, PublicKey, Transaction, TransactionInstruction, SystemProgram, LAMPORTS_PER_SOL,
+  Connection, PublicKey, Transaction, TransactionInstruction, SystemProgram, LAMPORTS_PER_SOL, Keypair,
 } from 'https://cdn.jsdelivr.net/npm/@solana/web3.js@1.98.0/+esm';
 
 export const CFG = {
@@ -15,6 +15,7 @@ export const CFG = {
   magicContext: new PublicKey('MagicContext1111111111111111111111111111111'),
   memo: new PublicKey('MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr'),
   cluster: 'devnet',
+  referee: '/api/referee',   // Vercel function that signs AI-match results
 };
 export const base = new Connection(CFG.base, 'confirmed');
 export const er = new Connection(CFG.er, 'confirmed');
@@ -25,7 +26,10 @@ const DISC = {
   cancel_match: [142, 136, 247, 45, 92, 112, 180, 83], delegate_match: [30, 116, 9, 69, 147, 61, 133, 238],
   report_result: [195, 187, 161, 107, 75, 154, 102, 183], expire_match: [147, 238, 215, 217, 165, 172, 145, 23],
   settle: [175, 42, 185, 87, 144, 131, 102, 212], claim_forfeit: [42, 69, 137, 86, 190, 158, 173, 17], Match: [236, 63, 169, 38, 15, 56, 196, 162],
+  log_move: [194, 106, 64, 200, 245, 17, 106, 200], create_ai_match: [170, 120, 124, 88, 236, 220, 206, 82], settle_ai: [88, 126, 47, 27, 250, 116, 237, 249],
 };
+export const AI_MAX = 1;   // SOL, must match the program's AI_MAX_STAKE
+export const MV = { ATTACK: 0, HIT: 1, BLOCK: 2, POWER: 3, HEAL: 4 };
 export const STATUS = ['OPEN', 'LOCKED', 'DECIDED', 'DISPUTED', 'EXPIRED'];
 
 // ---------------- wallet ----------------
@@ -81,6 +85,13 @@ function decodeMatch(data) {
   const u8 = () => d[o++];
   const m = { id: u64(), playerA: pk(), playerB: pk(), stake: Number(u64()), status: u8(), reportA: u8(), reportB: u8(), winner: u8(), createdAt: Number(i64()), deadline: Number(i64()) };
   o += 2; m.firstReportAt = Number(i64());   // skip bump + vault_bump
+  if (d.length >= o + 1 + 64 + 4 + 4 + 8 + 8 + 8) {   // v3 live fight fields
+    m.mode = u8(); m.sessionA = pk(); m.sessionB = pk();
+    m.hpA = u8(); m.hpB = u8(); m.roundsA = u8(); m.roundsB = u8();
+    m.movesA = v.getUint16(o, true); m.movesB = v.getUint16(o + 2, true); o += 4;
+    m.dmgA = v.getUint32(o, true); m.dmgB = v.getUint32(o + 4, true); o += 8;
+    m.decidedAt = Number(i64());
+  }
   m.statusName = STATUS[m.status]; m.stakeSol = m.stake / LAMPORTS_PER_SOL;
   m.joined = !m.playerB.equals(PublicKey.default);
   return m;
@@ -121,29 +132,94 @@ export async function sendTx(conn, instructions) {
 
 const sys = SystemProgram.programId;
 
+// ---------------- session keys ----------------
+const SESSION_FUND = 2_000_000;   // 0.002 SOL so the rollup sees the session key as a real account
+const fundSession = (id, me) => SystemProgram.transfer({ fromPubkey: me, toPubkey: session(id).publicKey, lamports: SESSION_FUND });
+// A throwaway key per match signs the fight's moves on the rollup (zero fee), so the
+// wallet is asked once to lock the stake and never again during the fight.
+export function session(id) {
+  const k = 'vd.session.' + id, s = localStorage.getItem(k);
+  if (s) return Keypair.fromSecretKey(Uint8Array.from(JSON.parse(s)));
+  const kp = Keypair.generate(); localStorage.setItem(k, JSON.stringify([...kp.secretKey])); return kp;
+}
+
 /** Host: open the match for a room code and lock the stake. The memo records the fighter. */
 export function createMatch(id, stakeSol, fighter) {
   const me = walletKey(), { game, vault } = matchPdas(id);
   const lamports = Math.round(stakeSol * LAMPORTS_PER_SOL);
-  return sendTx(base, [ix('create_match', [[me, 1, 1], [game, 0, 1], [vault, 0, 1], [sys, 0, 0]], [le64(id), le64(lamports)]), memoIx(`vendetta:${id}:A:${fighter}`, me)]);
+  return sendTx(base, [ix('create_match', [[me, 1, 1], [game, 0, 1], [vault, 0, 1], [sys, 0, 0]], [le64(id), le64(lamports), session(id).publicKey.toBytes()]), fundSession(id, me), memoIx(`vendetta:${id}:A:${fighter}`, me)]);
 }
 /** Guest: join with the same stake. */
 export function joinMatch(id, fighter) {
   const me = walletKey(), { game, vault } = matchPdas(id);
-  return sendTx(base, [ix('join_match', [[me, 1, 1], [game, 0, 1], [vault, 0, 1], [sys, 0, 0]]), memoIx(`vendetta:${id}:B:${fighter}`, me)]);
+  return sendTx(base, [ix('join_match', [[me, 1, 1], [game, 0, 1], [vault, 0, 1], [sys, 0, 0]], [session(id).publicKey.toBytes()]), fundSession(id, me), memoIx(`vendetta:${id}:B:${fighter}`, me)]);
 }
+
+// ---------------- AI matches (house-backed) ----------------
+export const housePda = () => pda([enc('house')]);
+export function aiMatchId() { return BigInt(Date.now()) * 1000n + BigInt(Math.floor(Math.random() * 1000)); }
+/** Lock the stake + the house's half, and hand the match to the rollup: one wallet signature. */
+export function createAiMatch(id, stakeSol, fighter, opp) {
+  const me = walletKey(), { game, vault } = matchPdas(id);
+  const lamports = Math.round(stakeSol * LAMPORTS_PER_SOL);
+  return sendTx(base, [
+    ix('create_ai_match', [[me, 1, 1], [housePda(), 0, 1], [game, 0, 1], [vault, 0, 1], [sys, 0, 0]], [le64(id), le64(lamports), session(id).publicKey.toBytes()]),
+    fundSession(id, me),
+    delegateIx(id, me),
+    memoIx(`vendetta:${id}:A:${fighter}:${opp}`, me),
+  ]);
+}
+export async function houseBalance() { return (await base.getBalance(housePda())) / LAMPORTS_PER_SOL; }
+/** Ask the referee (Vercel) to check the on-chain fight and pay out. */
+export async function refereeSettle(id) {
+  const r = await fetch(CFG.referee, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: String(id) }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.error || 'referee ' + r.status); e.referee = j; throw e; }
+  return j;   // { sig, approved, outcome, reason }
+}
+/** Expired AI match (player left): pay it out as a loss. Anyone may send it. */
+export function settleAiExpired(id, m) {
+  const { game, vault } = matchPdas(id);
+  return sendTx(base, [ix('settle_ai', [[m.playerA, 0, 1], [housePda(), 0, 1], [game, 0, 1], [vault, 0, 1], [CFG.program, 0, 0]], [[0]])]);
+}
+
+// ---------------- live move stream (rollup) ----------------
+// Fire-and-forget, in order: each event is a tiny zero-fee rollup transaction signed by
+// the session key. No confirmation wait, so the fight never stalls on the network.
+let erHash = null, erHashAt = 0;
+const queue = []; let pumping = false; export const moveStats = { sent: 0, failed: 0 };
+async function pump() {
+  if (pumping) return; pumping = true;
+  while (queue.length) {
+    const tx = queue.shift();
+    try {
+      if (!erHash || Date.now() - erHashAt > 20000) { erHash = (await er.getLatestBlockhash('confirmed')).blockhash; erHashAt = Date.now(); }
+      tx.recentBlockhash = erHash; tx.sign(tx._kp);
+      await er.sendRawTransaction(tx.serialize(), { skipPreflight: true });
+      moveStats.sent++;
+    } catch (e) { moveStats.failed++; console.warn('[move]', e.message); }
+  }
+  pumping = false;
+}
+export function logMove(id, actor, kind, value = 0) {
+  const kp = session(id), { game } = matchPdas(id);
+  const tx = new Transaction().add(ix('log_move', [[kp.publicKey, 1, 1], [game, 0, 1], [CFG.magicProgram, 0, 0], [CFG.magicContext, 0, 1]], [[actor], [kind], [Math.max(0, Math.min(255, Math.round(value)))]]));
+  tx.feePayer = kp.publicKey; tx._kp = kp; queue.push(tx); pump();
+}
+export const movesPending = () => queue.length + (pumping ? 1 : 0);
 export function cancelMatch(id) {
   const me = walletKey(), { game, vault } = matchPdas(id);
   return sendTx(base, [ix('cancel_match', [[me, 1, 1], [game, 0, 1], [vault, 0, 1]])]);
 }
 /** Hand the locked match to the MagicBlock ER validator. */
-export function delegateMatch(id) {
-  const me = walletKey(), { game } = matchPdas(id);
+function delegateIx(id, me) {
+  const { game } = matchPdas(id);
   const buffer = pda([enc('buffer'), game.toBytes()], CFG.program);
   const record = pda([enc('delegation'), game.toBytes()], CFG.delegation);
   const meta = pda([enc('delegation-metadata'), game.toBytes()], CFG.delegation);
-  return sendTx(base, [ix('delegate_match', [[me, 1, 0], [buffer, 0, 1], [record, 0, 1], [meta, 0, 1], [game, 0, 1], [CFG.program, 0, 0], [CFG.delegation, 0, 0], [sys, 0, 0], [CFG.validator, 0, 0]], [le64(id)])]);
+  return ix('delegate_match', [[me, 1, 0], [buffer, 0, 1], [record, 0, 1], [meta, 0, 1], [game, 0, 1], [CFG.program, 0, 0], [CFG.delegation, 0, 0], [sys, 0, 0], [CFG.validator, 0, 0]], [le64(id)]);
 }
+export function delegateMatch(id) { return sendTx(base, [delegateIx(id, walletKey())]); }
 /** On the ER (zero fee): report the winner, 1 = host (A), 2 = guest (B). */
 export function reportResult(id, winner) {
   const me = walletKey(), { game } = matchPdas(id);

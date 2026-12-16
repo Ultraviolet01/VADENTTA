@@ -112,7 +112,7 @@ function show(i,first){if(locked||!M[0])return;i=(i+3)%3;if(i===sel&&!first)retu
  $('pw').innerHTML=f.p.map(p=>`<div class="p"><span class="k">${p[0]}</span><span class="t">${p[1]}</span><div class="d">${p[2]}</div></div>`).join('');
  [...pick.querySelectorAll('.pk')].forEach((e,k)=>e.classList.toggle('on',k===i))}
 function lock(){if(locked)return;locked=true;go.textContent='LOCKED';go.classList.add('lk');play(sel,F[sel].win,false,1);bloom.strength=2.2;
- const fl=$('fl');fl.style.transition='none';fl.style.opacity=.6;requestAnimationFrame(()=>{fl.style.transition='opacity .6s';fl.style.opacity=0});dispatchEvent(new CustomEvent('fighterSelected',{detail:{fighter:F[sel].n,mode:MODE}}));setTimeout(()=>{if(locked)location.href=(MODE==='ai'?'Versus_Screen.html?mode=ai&stake=0&p1='+F[sel].n+'&p2='+F[(sel+1)%3].n:'Stake_Screen.html?mode='+MODE+'&p1='+F[sel].n)},2600)}
+ const fl=$('fl');fl.style.transition='none';fl.style.opacity=.6;requestAnimationFrame(()=>{fl.style.transition='opacity .6s';fl.style.opacity=0});dispatchEvent(new CustomEvent('fighterSelected',{detail:{fighter:F[sel].n,mode:MODE}}));setTimeout(()=>{if(locked)location.href=(MODE==='ai'?'Stake_Screen.html?mode=ai&p1='+F[sel].n+'&p2='+F[(sel+1)%3].n:'Stake_Screen.html?mode='+MODE+'&p1='+F[sel].n)},2600)}
 const MODE=new URLSearchParams(location.search).get('mode')||'ai';
 function back(){if(!locked){location.href='Mode_Select.html';return}locked=false;go.textContent='LOCK IN';go.classList.remove('lk');play(sel,F[sel].idle,true,F[sel].ts)}
 addEventListener('keydown',e=>{if(e.key==='ArrowRight')show(sel+1);if(e.key==='ArrowLeft')show(sel-1);if(e.key==='Enter')lock();if(e.key==='Escape')back();if(e.key.toLowerCase()==='r')show(Math.random()*3|0)});

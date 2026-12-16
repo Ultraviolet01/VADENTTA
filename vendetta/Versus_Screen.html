@@ -25,9 +25,9 @@ import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';i
 const INFO={VIPER:{f:"Viper_animated.glb",idle:"Sword And Shield Idle",taunt:"Withdrawing Sword",c:"#e0a85a",line:"The sand already knows your name."},
  HAVOC:{f:"Havoc_animated.glb",idle:"Fighting Idle",taunt:"Punch Combo",c:"#7fb2ff",line:"Stand still. The storm prefers it."},
  SIREN:{f:"Siren_animated.glb",idle:"Staff Idle",taunt:"Spear Thrust Slash",c:"#3fd6e0",line:"Come closer. The tide is patient."}};
-const P=new URLSearchParams(location.search),A=(P.get('p1')||'VIPER').toUpperCase(),B=(P.get('p2')||'HAVOC').toUpperCase(),stake=+(P.get('stake')||.1),mode=P.get('mode')||'friend',next=P.get('next')||'Fight_HUD.html';
+const P=new URLSearchParams(location.search),A=(P.get('p1')||'VIPER').toUpperCase(),B=(P.get('p2')||'HAVOC').toUpperCase(),stake=+(P.get('stake')??.1),mode=P.get('mode')||'friend',next=P.get('next')||'Fight_HUD.html';
 const $=i=>document.getElementById(i);document.documentElement.style.setProperty('--a',INFO[A].c);document.documentElement.style.setProperty('--b',INFO[B].c);
-$('n1').textContent=A;$('n2').textContent=B;$('pot').textContent=mode==='ai'?'PRACTICE · NO STAKE':'POT '+(+(stake*2).toFixed(2))+' SOL';if(mode==='ai')$('p2l').textContent='AI OPPONENT';
+$('n1').textContent=A;$('n2').textContent=B;$('pot').textContent=mode==='ai'?(stake>0?'STAKE '+stake+' SOL · WIN '+(+(stake*1.5).toFixed(3))+' SOL':'PRACTICE · NO STAKE'):'POT '+(+(stake*2).toFixed(2))+' SOL';if(mode==='ai')$('p2l').textContent='AI OPPONENT';
 setTimeout(()=>{$('ql').textContent='“'+INFO[A].line+'”';$('ql').classList.add('show')},1400);setTimeout(()=>{$('qr').textContent='“'+INFO[B].line+'”';$('qr').classList.add('show')},2600);
 const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(innerWidth,innerHeight);R.outputColorSpace=THREE.SRGBColorSpace;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=.95;$('c3').appendChild(R.domElement);
 const S=new THREE.Scene();S.background=new THREE.Color(0x050404);S.fog=new THREE.FogExp2(0x050404,.06);
