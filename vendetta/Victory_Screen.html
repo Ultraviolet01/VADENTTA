@@ -12,8 +12,8 @@
 .pay .l{letter-spacing:.22em;font-size:16px;opacity:.75}.pay .amt{font-family:Cinzel;font-weight:900;font-size:58px;color:var(--gold);text-shadow:0 0 24px rgba(245,200,75,.5)}
 .pay .tx{margin-top:10px;font-size:15px;letter-spacing:.08em}.pay .tx a{color:#88bbff}.ok{color:#6fd18b;font-weight:700}
 .stats{display:flex;gap:26px;margin-top:22px;animation:rise .6s .65s both}.stats div{letter-spacing:.15em;font-size:16px;opacity:.75}.stats b{display:block;font-family:Cinzel;font-size:28px;opacity:1;color:var(--text)}
-.btns{display:flex;gap:14px;margin-top:30px;animation:rise .6s .8s both}
-.btn{font:700 18px Rajdhani;letter-spacing:.2em;color:var(--text);background:#1d1813;border:2px solid var(--bronze);padding:13px 30px;cursor:pointer;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
+.btns{display:flex;flex-wrap:wrap;gap:12px;max-width:min(56vw,820px);margin-top:30px;animation:rise .6s .8s both}
+.btn{font:700 18px Rajdhani;letter-spacing:.16em;white-space:nowrap;color:var(--text);background:#1d1813;border:2px solid var(--bronze);padding:13px clamp(14px,1.6vw,30px);cursor:pointer;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
 .btn:hover,.btn.main{border-color:var(--ember);color:var(--ember)}
 .coin{position:fixed;top:-30px;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3b0,var(--gold) 45%,#b07d1a);animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}</style><link rel="stylesheet" href="vendetta.css"><style>.wallet{top:7.4vh!important;right:3vw!important}h1{margin-top:12vh!important}</style></head><body><div id="desk" style="display:none;position:fixed;inset:0;z-index:999;background:#0b0908;color:#f3e9dc;font:600 18px Rajdhani,sans-serif;letter-spacing:.1em;align-items:center;justify-content:center;text-align:center;padding:30px">BEST PLAYED ON DESKTOP<br><span style="opacity:.6;font-size:14px">Open this link on a laptop or PC with a keyboard</span></div><script>if(innerWidth<760)document.getElementById("desk").style.display="flex"</script><style>@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}</style>
@@ -23,7 +23,7 @@
 <div class="pay"><div class="l">PAYOUT SENT TO YOUR WALLET</div><div class="amt" id="amt">+0.00 SOL</div>
 <div class="tx"><span class="ok">✓ Settled on Solana devnet</span> · <a href="#" id="tx">View transaction</a></div></div>
 <div class="stats"><div><b>34</b>HITS</div><div><b>12</b>BEST COMBO</div><div><b>3</b>POWERS USED</div><div><b>41s</b>FIGHT TIME</div></div>
-<div class="btns"><button class="btn main" id="re">REMATCH</button><button class="btn" id="nw">NEW FIGHTER</button></div></div>
+<div class="btns"><button class="btn main" id="re">REMATCH</button><button class="btn" id="nw">NEW FIGHTER</button><button class="btn" id="mn">MENU</button></div></div>
 <script>
 const P=new URLSearchParams(location.search);if(P.get('perfect')!=='1')document.getElementById('perf').style.display='none';
 const winner=(P.get('w')||'VIPER').toUpperCase(),pot=+(P.get('pot')||0.2);
@@ -59,7 +59,7 @@ x.fillStyle=fl>0?q.c:q.dark;x.fillRect(-q.w/2,-q.h/2,q.w,q.h);
 if(fl>.7){x.fillStyle='rgba(255,255,255,.35)';x.fillRect(-q.w/2,-q.h/2,q.w,q.h*.25)}
 x.restore()}
 requestAnimationFrame(f)})(last)})();
-document.getElementById('re').onclick=()=>dispatchEvent(new CustomEvent('rematch'));document.getElementById('nw').onclick=()=>{dispatchEvent(new CustomEvent('newFighter'));VD.go('Character_Select_3D.html')};
+document.getElementById('re').onclick=()=>dispatchEvent(new CustomEvent('rematch'));document.getElementById('nw').onclick=()=>{dispatchEvent(new CustomEvent('newFighter'));VD.go('Character_Select_3D.html')};document.getElementById('mn').onclick=()=>VD.go('Mode_Select.html');addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('.fcm.on'))VD.go('Mode_Select.html')},true);
 </script><script src="vendetta.js"></script><script>/* wiring (fight result): fill stats from the match and make REMATCH replay the same fight */
 (()=>{const P=new URLSearchParams(location.search),st=document.querySelectorAll('.stats b'),v=[P.get('hits'),P.get('combo'),P.get('powers'),P.get('time')&&P.get('time')+'s'];
 if(P.get('hits')!==null)st.forEach((b,i)=>{if(v[i]!=null)b.textContent=v[i]});

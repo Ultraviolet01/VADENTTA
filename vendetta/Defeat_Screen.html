@@ -24,7 +24,7 @@ if(P.get('mode')==='ai'&&+P.get('bet')>0){L.querySelector('.l').textContent='STA
 else if(!stake||P.get('mode')==='ai'){L.querySelector('.l').textContent='PRACTICE MATCH';document.getElementById('amt').textContent='NO SOL LOST';n.textContent='Fighting the AI is free.'}
 else if(P.get('refund')==='1'){L.querySelector('.l').textContent='STAKE RETURNED';document.getElementById('amt').textContent='+'+stake+' SOL';n.textContent='The results did not match, so the escrow refunded both players.'}
 else if(P.get('tx'))n.innerHTML='Sent to the winner through the on-chain escrow · <a style="color:#f5c84b" target="_blank" href="https://explorer.solana.com/tx/'+P.get('tx')+'?cluster=devnet">View transaction</a>'}
-document.getElementById('re').onclick=()=>dispatchEvent(new CustomEvent('rematch'));document.getElementById('nw').onclick=()=>VD.go('Character_Select_3D.html');document.getElementById('mn').onclick=()=>VD.go('Title_Screen_3D.html');
+document.getElementById('re').onclick=()=>dispatchEvent(new CustomEvent('rematch'));document.getElementById('nw').onclick=()=>VD.go('Character_Select_3D.html');document.getElementById('mn').onclick=()=>VD.go('Mode_Select.html');addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('.fcm.on'))VD.go('Mode_Select.html')},true);
 </script><script>/* wiring (fight result): fill stats from the match and make REMATCH replay the same fight */
 (()=>{const P=new URLSearchParams(location.search),st=document.querySelectorAll('.stats b'),v=[P.get('hits'),P.get('combo'),P.get('powers'),P.get('time')&&P.get('time')+'s'];
 if(P.get('hits')!==null)st.forEach((b,i)=>{if(v[i]!=null)b.textContent=v[i]});
