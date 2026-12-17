@@ -31,4 +31,13 @@ body{animation:vdIn .5s both}@keyframes vdIn{from{opacity:0}}
 .vd-brandstamp.out{animation:vdOut .45s both}
 @keyframes vdStamp{0%{opacity:0;transform:scale(2.4);filter:blur(14px)}60%{opacity:1;transform:scale(.94)}100%{transform:scale(1)}}
 @keyframes vdSear{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}@keyframes vdOut{to{opacity:0;transform:scale(1.08)}}
-.vd-spark{position:fixed;width:3px;height:3px;border-radius:50%;background:#ffd56a;box-shadow:0 0 8px #ff8a2a;z-index:71;pointer-events:none}
+.vd-spark{position:fixed;width:3px;height:3px;border-radius:50%;background:#ffd56a;box-shadow:0 0 8px #ff8a2a;z-index:71;pointer-events:none}/* audit pass: consistent hover / press / keyboard focus on every button */
+.vd-btn,.btn,.vd-back,button{transition:transform .18s cubic-bezier(.2,.8,.2,1),background .2s,color .2s,border-color .2s,box-shadow .2s,opacity .2s,letter-spacing .25s}
+.vd-btn:hover,.btn:hover{transform:translateY(-3px) scale(1.04)}
+.vd-btn.main:hover,.btn.main:hover{box-shadow:0 0 44px rgba(255,138,42,.85),0 0 0 3px rgba(255,214,150,.3)}
+.vd-btn:active,.btn:active{transform:scale(.96)!important}
+.vd-back:hover{letter-spacing:.28em}.vd-back:active{transform:scale(.95)}
+:focus-visible{outline:2px solid #ffd56a!important;outline-offset:3px}
+input{caret-color:var(--ember,#ff8a2a)}input::placeholder{color:#f3e9dc55}
+/* readability: functional micro-text never below 14px / 80% */
+.vd-sub,.hint,.foot,.press{opacity:.85!important}

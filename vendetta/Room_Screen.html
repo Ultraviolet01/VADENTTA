@@ -24,4 +24,4 @@ dispatchEvent(new CustomEvent('roomCreated',{detail:code}));
 document.getElementById('jbtn').onclick=()=>{const v=document.getElementById('join').value.toUpperCase();if(v.length<5)return VD.toast('CODE TOO SHORT','Room codes are 5 characters.','err');dispatchEvent(new CustomEvent('roomJoin',{detail:v}));VD.toast('JOINING '+v,'Connecting to your friend…')};
 window.opponentJoined=name=>{document.getElementById('wait').textContent=(name||'OPPONENT')+' JOINED · CHOOSE YOUR FIGHTER';setTimeout(()=>VD.go('Character_Select_3D.html?mode=friend'),1200)};
 addEventListener('keydown',e=>{if(e.key==='Escape')VD.go('Mode_Select.html')});
-</script><script type="module" src="js/flow.js"></script><script src="js/pcgate.js"></script><script src="js/audio.js"></script><script src="js/fullscreen.js"></script></body></html>
+</script><script type="module" src="js/flow.js"></script><script src="js/pcgate.js"></script><script src="js/audio.js"></script><script src="js/fullscreen.js"></script><script src="js/gamepad.js"></script></body></html>

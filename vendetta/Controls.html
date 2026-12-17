@@ -24,7 +24,7 @@
 <div class="grid">
  <div class="col vd-panel vd-cut"><h2>MOVE</h2><div class="row"><span class="k">A</span><span class="k">D</span>Walk back / forward</div><div class="row"><span class="k">SPACE</span>Dash roll (dodges attacks)</div><div class="row"><span class="k">L</span>Hold to block</div><div class="row"><span class="k">ESC</span><span class="k">P</span>Pause (fights against the AI only)</div><div class="row"><span class="k">M</span>Mute / unmute sound</div></div>
  <div class="col vd-panel vd-cut"><h2>ATTACK</h2><div class="row"><span class="k">J</span>Light attack</div><div class="row"><span class="k">U</span>Combo</div><div class="row"><span class="k">I</span>Thrust / cross</div><div class="row"><span class="k">K</span>Kick</div><div class="row"><span class="k">O</span>Heavy attack</div></div>
- <div class="col vd-panel vd-cut"><h2>POWERS</h2><div class="row"><span class="k e">N</span>First power</div><div class="row"><span class="k e">Z</span>Second power</div><div class="row"><span class="k e">H</span>Last Breath: under 30 HP, once per match. After you win, H seals the Vendetta</div><p>Powers recharge after use. Watch the ring around each icon in the corners of the fight screen.</p></div>
+ <div class="col vd-panel vd-cut"><h2>POWERS</h2><div class="row"><span class="k e">N</span>First power</div><div class="row"><span class="k e">Z</span>Second power</div><div class="row"><span class="k e">H</span>Last Breath: under 30 HP, once per match. After you win, H seals the Vendetta</div><p>Powers recharge after use. Watch the ring around each icon in the corners of the fight screen.</p><p><b>Controller:</b> stick moves · A light · B kick · X combo · Y thrust · RB heavy · LB block · LT / RT powers · L3 dash · Back Last Breath · Start pause.</p></div>
  </div>
 <div class="sec">SPECIAL MOVES</div>
 <div class="grid">
@@ -64,4 +64,4 @@ document.body.appendChild(nav);const dots=[...nav.querySelectorAll('.dots i')],p
 let i=0;const show=n=>{if(n<0||n>=slides.length)return;slides.forEach((sl,j)=>{sl.classList.toggle('on',j===n);sl.classList.toggle('left',j<n)});dots.forEach((d,j)=>d.classList.toggle('on',j===n));i=n;pv.disabled=n===0;nx.textContent=n===slides.length-1?'DONE ✓':'NEXT ▶';st.textContent=(n+1)+' / '+slides.length+' · '+names[n];slides[n].scrollTop=0};
 pv.onclick=()=>show(i-1);nx.onclick=()=>i===slides.length-1?VD.go('Title_Screen_3D.html'):show(i+1);dots.forEach((d,j)=>d.onclick=()=>show(j));
 addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='Enter'||e.key===' '){e.preventDefault();nx.click()}if(e.key==='ArrowLeft'){e.preventDefault();show(i-1)}});
-show(0);})();</script><script src="js/pcgate.js"></script><script src="js/audio.js"></script><script src="js/fullscreen.js"></script></body></html>
+show(0);})();</script><script src="js/pcgate.js"></script><script src="js/audio.js"></script><script src="js/fullscreen.js"></script><script src="js/gamepad.js"></script></body></html>
