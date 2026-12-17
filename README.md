@@ -1,6 +1,6 @@
 # VENDETTA — Blood & Stakes
 
-An original 3D fighting game that runs in the browser. Two players lock SOL in an on-chain escrow, fight live on a **MagicBlock Ephemeral Rollup**, and the winner takes the pot. Fighting the house AI works two ways: free practice, or stake up to 1 SOL (win 1.5x, lose half back).
+An 3D fighting game that runs in the browser. Two players lock SOL in an on-chain escrow, fight live on a **MagicBlock Ephemeral Rollup**, and the winner takes the pot. Fighting the house AI works two ways: free practice, or stake up to 1 SOL (win 1.5x, lose half back).
 
 Built for the **MagicBlock "Solana Blitz v11" hackathon** (deadline December 22, 2026).
 
