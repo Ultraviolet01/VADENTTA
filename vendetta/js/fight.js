@@ -183,6 +183,7 @@ game.step = (dt) => match.step(dt);
 const SEAL = { VIPER: 0xffb347, HAVOC: 0x88bbff, SIREN: 0x3fd6e0 };
 match.onEvent = (prev => (type, d) => {
   prev(type, d);
+  if (type === 'end' && d && d.p1Won) combat.vfx.confetti((fighters[0].x + fighters[1].x) / 2, ['#f5c84b', '#ffd98a', '#ff8a2a', '#e04848', '#fff4dc', '#' + (SEAL[fighters[0].def.name] || 0xf5c84b).toString(16).padStart(6, '0')]);
   if (type === 'end' && d && d.p1Won && !P.get('demo')) setTimeout(() => { if (match.state === 'done' && !match.left) VD.toast('SEAL THE VENDETTA', 'Press F now.', 'ok', 2200); }, 600);
 })(match.onEvent);
 addEventListener('keydown', e => {

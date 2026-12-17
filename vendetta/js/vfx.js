@@ -272,4 +272,40 @@ export class VFX {
       for (const m of lines) { m.scale.x = Math.max(.01, span); m.position.set((f.x + x0) / 2, m.userData.y, -.1); }
     });
   }
+
+  // ---------- 3D confetti: instanced paper pieces in one draw call ----------
+  // Two side cannons + a rain from above. Each piece tumbles on its own axis and
+  // flutters: drag depends on how flat it faces its fall, so it drifts like real paper.
+  confetti(cx, colors, n = 420, life = 5) {
+    const geo = new THREE.PlaneGeometry(.1, .16);
+    const mat = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .45, metalness: .35, transparent: true });
+    const mesh = new THREE.InstancedMesh(geo, mat, n); mesh.frustumCulled = false;
+    const P = [], col = new THREE.Color(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), dq = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1);
+    for (let i = 0; i < n; i++) {
+      const kind = i % 3, side = i % 2 ? 1 : -1;
+      const p = kind < 2   // cannons from the arena edges, aimed up and inward
+        ? { pos: new THREE.Vector3(cx + side * 4, .4, -.6 - R()), vel: new THREE.Vector3(-side * (2 + R() * 4), 6 + R() * 4, (R() - .5) * 2), delay: R() * .25 }
+        : { pos: new THREE.Vector3(cx + (R() - .5) * 10, 4.5 + R() * 2, (R() - .6) * 2.5), vel: new THREE.Vector3((R() - .5), -R(), 0), delay: .3 + R() * 1.2 };
+      p.axis = new THREE.Vector3(R() - .5, R() - .5, R() - .5).normalize(); p.spin = 6 + R() * 12; p.q = new THREE.Quaternion().setFromAxisAngle(p.axis, R() * 6.28);
+      p.sway = R() * 6.28; p.scale = .7 + R() * .6;
+      P.push(p); mesh.setColorAt(i, col.set(colors[(R() * colors.length) | 0]));
+    }
+    mesh.instanceColor.needsUpdate = true;
+    const nrm = new THREE.Vector3(0, 0, 1);
+    this.add(mesh, life, (t, dt) => {
+      for (let i = 0; i < n; i++) {
+        const p = P[i];
+        if (t < p.delay) { m4.makeScale(0, 0, 0); mesh.setMatrixAt(i, m4); continue; }
+        dq.setFromAxisAngle(p.axis, p.spin * dt); p.q.multiply(dq);
+        // flutter drag: a piece falling flat catches more air
+        const face = Math.abs(nrm.clone().applyQuaternion(p.q).y), drag = 1.2 + face * 3.5;
+        p.vel.y -= 9.8 * dt; p.vel.multiplyScalar(Math.max(0, 1 - drag * dt));
+        p.sway += dt * 3; p.pos.addScaledVector(p.vel, dt); p.pos.x += Math.sin(p.sway) * dt * .4;
+        if (p.pos.y < .02) { p.pos.y = .02; p.vel.set(0, 0, 0); p.spin *= .9; }
+        m4.compose(p.pos, p.q, one.clone().multiplyScalar(p.scale)); mesh.setMatrixAt(i, m4);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+      mat.opacity = t > life - .8 ? (life - t) / .8 : 1;
+    });
+  }
 }
