@@ -20,7 +20,8 @@ const stake=+(P.get('stake')||0);document.getElementById('amt').textContent=stak
 const TIPS={VIPER:'Use <b>Q · Dust Blind</b> before you rush in. A blinded enemy misses most attacks.',HAVOC:'Keep moving when a blue ring appears under you. <b>Lightning Strike</b> can be dodged.',SIREN:'Stay at spear length. <b>Spear Thrust</b> outranges every other attack.'};
 document.getElementById('tip').innerHTML='TIP · '+(TIPS[me]||'');
 {const L=document.querySelector('.loss'),n=L.querySelector('div:last-child');
-if(!stake||P.get('mode')==='ai'){L.querySelector('.l').textContent='PRACTICE MATCH';document.getElementById('amt').textContent='NO SOL LOST';n.textContent='Fighting the AI is free.'}
+if(P.get('mode')==='ai'&&+P.get('bet')>0){L.querySelector('.l').textContent='STAKE LOST VS THE HOUSE';document.getElementById('amt').textContent='−'+stake+' SOL';n.innerHTML='Half your '+P.get('bet')+' SOL stake came back to your wallet.'+(P.get('tx')?' · <a style="color:#f5c84b" target="_blank" href="https://explorer.solana.com/tx/'+P.get('tx')+'?cluster=devnet">View transaction</a>':'')}
+else if(!stake||P.get('mode')==='ai'){L.querySelector('.l').textContent='PRACTICE MATCH';document.getElementById('amt').textContent='NO SOL LOST';n.textContent='Fighting the AI is free.'}
 else if(P.get('refund')==='1'){L.querySelector('.l').textContent='STAKE RETURNED';document.getElementById('amt').textContent='+'+stake+' SOL';n.textContent='The results did not match, so the escrow refunded both players.'}
 else if(P.get('tx'))n.innerHTML='Sent to the winner through the on-chain escrow · <a style="color:#f5c84b" target="_blank" href="https://explorer.solana.com/tx/'+P.get('tx')+'?cluster=devnet">View transaction</a>'}
 document.getElementById('re').onclick=()=>dispatchEvent(new CustomEvent('rematch'));document.getElementById('nw').onclick=()=>VD.go('Character_Select_3D.html');document.getElementById('mn').onclick=()=>VD.go('Title_Screen_3D.html');

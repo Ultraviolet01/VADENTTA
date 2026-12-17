@@ -8,7 +8,7 @@
   const human = mode !== 'ai';
   // Vendetta Seal on the victory banner
   const perf = document.getElementById('perf');
-  if (perf && P.get('seal') === '1') { perf.style.display = ''; perf.textContent = P.get('perfect') === '1' ? 'UNTOUCHED · VENDETTA SEALED' : 'VENDETTA SEALED'; }
+  if (perf && P.get('seal') === '1') { perf.style.display = ''; perf.textContent = P.get('perfect') === '1' ? 'UNTOUCHED · SEALED' : 'SEALED'; }
 
   // Grudge record: key by opponent (room code for friends, fighter for AI / online)
   const key = human ? `${mode}:${opp}` : `ai:${opp}`;
@@ -22,11 +22,10 @@
   const streak = rec.streak >= 2 ? ` · ${rec.streak} WIN STREAK` : rec.streak <= -2 ? ` · ${-rec.streak} LOSSES IN A ROW, SETTLE THE GRUDGE` : '';
 
   const box = document.createElement('div');
-  box.style.cssText = 'margin-top:18px;font:600 14px Rajdhani,sans-serif;letter-spacing:.12em;opacity:.85;line-height:1.7';
+  box.style.cssText = 'margin-top:12px;font:600 12px Rajdhani,sans-serif;letter-spacing:.12em;opacity:.85;line-height:1.7';
   const link = tx ? `<a target="_blank" style="color:#88bbff" href="https://explorer.solana.com/tx/${tx}?cluster=devnet">PROOF ON SOLANA</a>` : (bet ? 'SETTLEMENT PENDING' : 'PRACTICE · NOT ON-CHAIN');
-  box.innerHTML = `<div>PROOF OF FIGHT · VS ${human ? 'HUMAN' : 'HOUSE AI'} · ${bet ? bet + ' SOL STAKE · MOVES LOGGED ON THE MAGICBLOCK ROLLUP · ' : ''}${link}
-     · <a href="#" id="shr" style="color:#f5c84b">SHARE</a></div>
-    <div>GRUDGE VS ${opp}${human ? '' : ' (AI)'} · ${rec.w}W – ${rec.l}L${streak}</div>`;
+  box.innerHTML = `<div>PROOF OF FIGHT · VS ${human ? 'HUMAN' : 'HOUSE AI'} · ${bet ? bet + ' SOL · LIVE ON MAGICBLOCK · ' : ''}${link}</div>
+    <div>GRUDGE VS ${opp}${human ? '' : ' (AI)'} · ${rec.w}W – ${rec.l}L${streak} · <a href="#" id="shr" style="color:#f5c84b">SHARE</a></div>`;
   (document.querySelector('.btns') || document.body).insertAdjacentElement('afterend', box);
   document.getElementById('shr').onclick = e => {
     e.preventDefault();
