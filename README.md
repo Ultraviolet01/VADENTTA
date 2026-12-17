@@ -19,7 +19,7 @@ Built for the **MagicBlock "Solana Blitz v11" hackathon** (deadline December 22,
 Staked fights stream **every swing, hit, block, power and heal** to the rollup as its own zero-fee transaction (signed by a throwaway per-match session key, so no wallet pop-ups mid-fight). The program on the rollup tracks HP and rounds itself. Free fights do not touch the chain.
 
 ### Fighters
-| Fighter | Style | Powers (N / M) |
+| Fighter | Style | Powers (N / Z) |
 |---|---|---|
 | Viper — desert assassin, twin daggers | Rushdown | Dust Blind / Blade Dash |
 | Havoc — lightning brute | Brawler | Lightning Strike / Stun Wave |
@@ -39,7 +39,7 @@ Staked fights stream **every swing, hit, block, power and heal** to the rollup a
 | Legendary | Seal the Vendetta after an UNTOUCHED win |
 
 ### Controls
-A/D walk · Space dash roll · L block · J light · U combo · I thrust/cross · K kick · O heavy · N/M powers · H Last Breath / Seal. Best of 3 rounds. Full list in the in-game **How to Play** page.
+A/D walk · Space dash roll · L block · J light · U combo · I thrust/cross · K kick · O heavy · N/Z powers · H Last Breath / Seal. Best of 3 rounds. Full list in the in-game **How to Play** page.
 
 ## On-chain addresses (devnet)
 
