@@ -68,6 +68,7 @@
     muted = m; localStorage.setItem('vd.mute', m ? '1' : '0');
     if (gain) gain.gain.value = m ? 0 : sfxVol; if (music) music.volume = m ? 0 : musVol;
     if (window.VD && VD.toast) VD.toast(m ? 'SOUND OFF' : 'SOUND ON', 'Press M to toggle', 'info', 1500);
+    dispatchEvent(new Event('vd:mute'));
   }
   addEventListener('keydown', e => { if ((e.key === 'm' || e.key === 'M') && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) setMute(!muted); });
 
@@ -82,7 +83,18 @@
   addEventListener('pointerover', e => { const el = e.target.closest && e.target.closest(UI); if (el && el !== lastHover) { lastHover = el; play('ui_hover', { vol: .5, jitter: 0 }); } });
   addEventListener('click', e => { const el = e.target.closest && e.target.closest(UI); if (el) play(el.dataset.sfx || 'ui_confirm', { jitter: 0 }); }, true);
 
-  window.VDAudio = { play, music: setMusic, mute: setMute, setVolume, preload: n => n.forEach(variants), get muted() { return muted; } };
+  window.VDAudio = { play, music: setMusic, mute: setMute, setVolume, preload: n => n.forEach(variants), get muted() { return muted; }, get sfx() { return sfxVol; }, get musicVol() { return musVol; } };
+  // Visible sound toggle next to the full-screen button (top-right letterbox), on every page.
+  const addSnd = () => {
+    const st = document.createElement('style');
+    st.textContent = '.vd-snd{position:fixed;top:max(4px,.45vh);right:46px;z-index:9999;width:34px;height:28px;display:flex;align-items:center;justify-content:center;background:rgba(11,9,8,.55);border:1px solid rgba(201,161,90,.55);color:#f3e9dc;cursor:pointer;opacity:.7;transition:opacity .2s,background .2s,border-color .2s;padding:0;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)}.vd-snd:hover,.vd-snd:focus-visible{opacity:1;background:rgba(245,168,60,.22);border-color:#f5a83c;outline:none}.vd-snd svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2}@media(max-width:760px){.vd-snd{display:none}}';
+    document.head.appendChild(st);
+    const b = document.createElement('button'); b.className = 'vd-snd'; b.type = 'button';
+    const draw = () => { b.title = muted ? 'Sound off (M)' : 'Sound on (M)'; b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/>' + (muted ? '<path d="M16 9l6 6M22 9l-6 6"/>' : '<path d="M16 8.5a5 5 0 010 7M19 6a9 9 0 010 12"/>') + '</svg>'; };
+    draw(); b.onclick = () => { setMute(!muted); b.blur(); }; addEventListener('vd:mute', draw);
+    document.body.appendChild(b);
+  };
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', addSnd); else addSnd();
 
   // Character select: a swoosh when the shown fighter changes, an impact on lock-in (listens only; no screen changes).
   if (/Character_Select/.test(location.pathname)) {
