@@ -46,7 +46,18 @@
 .timer .t{font-size:44px;color:var(--gold)}.timer .rd{font-size:12px}
 .tw{display:flex;justify-content:space-between;padding:0 12px;margin-top:4px}.tw .wins{margin:0;gap:7px}.tw .wins b{width:13px;height:13px}
 #w1 b.on{background:#ff6a3d;border-color:#ff6a3d}#w2 b.on{background:#4aa8ff;border-color:#4aa8ff}
-</style></head><body><div id="desk" style="display:none;position:fixed;inset:0;z-index:999;background:#0b0908;color:#f3e9dc;font:600 18px Rajdhani,sans-serif;letter-spacing:.1em;align-items:center;justify-content:center;text-align:center;padding:30px">BEST PLAYED ON DESKTOP<br><span style="opacity:.6;font-size:14px">Open this link on a laptop or PC with a keyboard</span></div><script>if(innerWidth<760)document.getElementById("desk").style.display="flex"</script><style>@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}</style>
+</style></head><body><div id="desk" style="display:none;position:fixed;inset:0;z-index:999;background:#0b0908;color:#f3e9dc;font:600 18px Rajdhani,sans-serif;letter-spacing:.1em;align-items:center;justify-content:center;text-align:center;padding:30px">BEST PLAYED ON DESKTOP<br><span style="opacity:.6;font-size:14px">Open this link on a laptop or PC with a keyboard</span></div><script>if(innerWidth<760)document.getElementById("desk").style.display="flex"</script><style>@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}/* audit pass: readability */
+.side.l .hp{background:linear-gradient(#ffc061,#e0621a)}.side.r .hp{background:linear-gradient(#8fd0ff,#2f7fe0)}
+.side.l .hp.low,.side.r .hp.low{background:linear-gradient(#ff6a4a,var(--red))}
+.wins{gap:9px;margin-top:7px}.wins b{width:15px;height:15px;border-width:2px;transition:background .3s,box-shadow .3s}.wins b.on{background:var(--gold);box-shadow:0 0 12px var(--gold)}
+.ic{width:64px!important;height:54px!important;font-size:11px!important}.ic .k{top:2px;left:3px;font-size:13px!important;font-weight:900;color:#14110f;background:var(--gold);padding:0 4px;line-height:15px;border-radius:2px}.ic .g{font-size:22px}
+.ic.ready{animation:none}
+.timer.untimed .t{display:none}.timer.untimed .rd{font-family:Cinzel;font-weight:900;font-size:20px;opacity:1;letter-spacing:.14em;padding:14px 0 4px}
+.combo{top:20vh}.combo.l{left:22vw}.combo.r{right:22vw}.combo b{font-size:clamp(40px,4vw,64px)}
+.vd-prompt{position:fixed;left:50%;top:62%;transform:translate(-50%,10px) scale(.9);z-index:40;display:flex;align-items:center;gap:18px;padding:14px 26px;background:#0b0908e6;border:2px solid var(--ember);box-shadow:0 0 40px rgba(255,138,42,.45);font:900 26px Cinzel,serif;letter-spacing:.12em;color:#f3e9dc;opacity:0;pointer-events:none;transition:opacity .2s,transform .25s cubic-bezier(.2,.9,.2,1)}
+.vd-prompt.show{opacity:1;transform:translate(-50%,0) scale(1)}.vd-prompt kbd{font:900 30px Rajdhani,sans-serif;min-width:52px;height:52px;display:inline-flex;align-items:center;justify-content:center;background:var(--ember);color:#14110f;border-radius:6px;box-shadow:0 5px 0 #7a3d10;animation:kp .6s infinite alternate}
+.vd-prompt small{display:block;font:700 13px Rajdhani,sans-serif;letter-spacing:.25em;color:var(--gold);margin-top:4px}@keyframes kp{to{transform:translateY(3px);box-shadow:0 2px 0 #7a3d10}}
+</style>
 <canvas id="game"></canvas>
 <div class="top">
  <div class="side l"><div class="port" style="background:#14110f url(Portrait_Viper.png) 58% 13%/330% auto no-repeat"></div><div class="col"><div class="bar"><div class="lag" id="l1"></div><div class="hp" id="h1"></div></div><div class="nm">VIPER</div>
@@ -65,7 +76,7 @@ window.HUD={
  health(p,v){$('h'+p).parentNode.classList.toggle('danger',v<25&&v>0);$('h'+p).style.width=v+'%';$('l'+p).style.width=v+'%';$('h'+p).classList.toggle('low',v<30)},
  cooldown(id,frac){const e=$(id);if(frac<=0&&!e.classList.contains('ready')){e.classList.remove('flash');void e.offsetWidth;e.classList.add('flash')}e.querySelector('i').style.setProperty('--p',(frac*100)+'%');e.classList.toggle('ready',frac<=0)},
  combo(p,n){const c=$('c'+p);clearTimeout(c._t);if(n<2){c.classList.remove('show');return}c.querySelector('b').textContent=n;c.classList.add('show','pop');setTimeout(()=>c.classList.remove('pop'),120);c._t=setTimeout(()=>c.classList.remove('show'),1500)},
- timer(s){$('tm').textContent=s},round(n){$('rd').textContent='ROUND '+n},
+ timer(s){$('tm').textContent=s;$('tm').parentNode.classList.toggle('untimed',s==='∞')},round(n){$('rd').textContent='ROUND '+n},
  wins(p,n){[...$('w'+p).children].forEach((b,i)=>b.classList.toggle('on',i<n))},
  call(text,sub){const c=$('call');c.innerHTML=text+(sub?'<small>'+sub+'</small>':'');c.classList.add('show');setTimeout(()=>c.classList.remove('show'),1400)}};
 

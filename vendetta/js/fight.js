@@ -99,7 +99,7 @@ function syncHUD() {
   });
   // Last Breath: tell the player once per match the moment it unlocks
   const me = fighters[0];
-  if (game.fighting && !me.lbUsed && !me.lbTold && me.hp > 0 && me.hp < 30) { me.lbTold = true; VD.toast('LAST BREATH READY', 'Press H: one lunging strike, once per match. Refunded if it misses.', 'ok', 4500); }
+  if (game.fighting && !me.lbUsed && !me.lbTold && me.hp > 0 && me.hp < 30) { me.lbTold = true; game.prompt('H', 'LAST BREATH', 'ONE LUNGING STRIKE · ONCE PER MATCH', 3200); }
 }
 
 /** One simulation frame. Controllers → powers → fighters → strikes → HUD. */
@@ -183,7 +183,7 @@ game.step = (dt) => match.step(dt);
 const SEAL = { VIPER: 0xffb347, HAVOC: 0x88bbff, SIREN: 0x3fd6e0 };
 match.onEvent = (prev => (type, d) => {
   prev(type, d);
-  if (type === 'end' && d && d.p1Won && !P.get('demo')) setTimeout(() => { if (match.state === 'done' && !match.left) VD.toast('SEAL THE VENDETTA', 'Press H now.', 'ok', 2200); }, 600);
+  if (type === 'end' && d && d.p1Won && !P.get('demo')) setTimeout(() => { if (match.state === 'done' && !match.left) game.prompt('H', 'SEAL THE VENDETTA', 'PRESS NOW', 2200); }, 600);
 })(match.onEvent);
 addEventListener('keydown', e => {
   if ((e.code !== 'KeyF' && e.code !== 'KeyH') || match.state !== 'done' || !match.result || !match.result.p1Won || match.result.sealed || match.left) return;
@@ -331,7 +331,7 @@ boot();
 // ---- Pause (Esc / P / button): fights against the AI only. Never in a duel against a person.
 if (mode === 'ai' && !P.get('demo') && sessionStorage.getItem('vd.capture') !== '1') {
   const st = document.createElement('style');
-  st.textContent = '.vd-pause{position:fixed;inset:0;z-index:9000;background:#050404d9;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Rajdhani,sans-serif;color:#f0e6d6}.vd-pause.on{display:flex}.vd-pause h2{font:900 44px Cinzel,serif;letter-spacing:.3em;margin:0 0 14px;padding-left:.3em}.vd-pause button{width:300px;font:700 20px Rajdhani,sans-serif;letter-spacing:.3em;color:#f0e6d6;background:#14110fd9;border:2px solid #a8743a;padding:13px 0;cursor:pointer;transition:.2s}.vd-pause button:hover{background:#ff8a2a;color:#14110f;border-color:#ff8a2a;transform:scale(1.05)}.vd-pause small{opacity:.55;letter-spacing:.2em;font-size:13px}.vd-pbtn{position:fixed;top:.6vh;left:3vw;z-index:9999;height:28px;padding:0 12px;font:700 13px Rajdhani,sans-serif;letter-spacing:.2em;color:#f0e6d6;background:#14110fcc;border:1px solid #a8743a;cursor:pointer}.vd-pbtn:hover{background:#ff8a2a;color:#14110f}@media(max-width:760px){.vd-pbtn{display:none}}';
+  st.textContent = '.vd-pause{position:fixed;inset:0;z-index:9000;background:#050404d9;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Rajdhani,sans-serif;color:#f0e6d6}.vd-pause.on{display:flex}.vd-pause h2{font:900 44px Cinzel,serif;letter-spacing:.3em;margin:0 0 14px;padding-left:.3em}.vd-pause button{width:300px;font:700 20px Rajdhani,sans-serif;letter-spacing:.3em;color:#f0e6d6;background:#14110fd9;border:2px solid #a8743a;padding:13px 0;cursor:pointer;transition:.2s}.vd-pause button:hover{background:#ff8a2a;color:#14110f;border-color:#ff8a2a;transform:scale(1.05)}.vd-pause small{opacity:.55;letter-spacing:.2em;font-size:13px}.vd-pbtn{position:fixed;bottom:.6vh;left:3vw;z-index:9999;height:28px;padding:0 12px;font:700 13px Rajdhani,sans-serif;letter-spacing:.2em;color:#f0e6d6;background:#14110fcc;border:1px solid #a8743a;cursor:pointer}.vd-pbtn:hover{background:#ff8a2a;color:#14110f}@media(max-width:760px){.vd-pbtn{display:none}}';
   document.head.appendChild(st);
   const ov = document.createElement('div'); ov.className = 'vd-pause';
   ov.innerHTML = '<h2>PAUSED</h2><button data-a="r">RESUME</button><button data-a="q">QUIT FIGHT</button><small>ESC / P TO RESUME</small>';
@@ -359,3 +359,8 @@ match.onEvent = (prev => (type, d) => {
     game.settleP.catch(() => {});
   }
 })(match.onEvent);
+
+// Big centre key prompt for short timed actions (Last Breath, Seal).
+{ const el = document.createElement('div'); el.className = 'vd-prompt'; document.body.appendChild(el); let t = 0;
+  game.prompt = (key, title, sub, ms = 2000) => { el.innerHTML = `<kbd>${key}</kbd><div>${title}<small>${sub}</small></div>`; el.classList.add('show'); clearTimeout(t); t = setTimeout(() => el.classList.remove('show'), ms); };
+  addEventListener('keydown', e => { if (e.code === 'KeyH' || e.code === 'KeyF') el.classList.remove('show'); }); }
