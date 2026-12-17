@@ -6,6 +6,8 @@ Built for the **MagicBlock "Solana Blitz v11" hackathon** (deadline December 22,
 
 **Play:** https://vendetta-game.vercel.app (desktop browser, keyboard) · **Network:** Solana devnet (test SOL)
 
+> **In every staked fight, every game event (swing, hit, block, power, heal) is sent as its own transaction to a MagicBlock Ephemeral Rollup, and the program on the rollup decides the result.** Free fights are practice and send nothing to the chain. The proof for a real fight is below, with a script anyone can run: [Evidence](#evidence).
+
 ## What it does
 
 | Mode | Stake | How it settles |
@@ -48,12 +50,59 @@ A/D walk · Space dash roll · L block · J light · U combo · I thrust/cross �
 | Referee (signs AI results) | `HKqnsJ2votVoWYWqUoZx85ThHQ83ZvsVHGa7To9SBt1W` |
 | MagicBlock rollup endpoint | `https://devnet-eu.magicblock.app` |
 
-### Verify a fight yourself
-A real staked AI fight recorded for the demo (match `1797485541084897`):
+## Evidence
+
+Everything below was checked against devnet on December 17, 2026 using a real staked fight: match `1797485541084897`, 0.1 SOL against the house, Siren beat Viper 2–0 (match account `2PTGzjmGFxcSwFH8vQELgyrCzZLJ7zZhZ3WAdPjvThcH`). It is the fight shown in the demo video.
+
+### Reproduce the rollup move count yourself
+```bash
+cd onchain && npm install
+node tests/verify_match.mjs 1797485541084897     # public RPCs only, no keys
+```
+Output when I ran it:
+```
+rollup transactions: 325 (325 succeeded)
+  log_move (one per game event): 322 { HIT: 84, ATTACK: 137, POWER: 46, BLOCK: 47, HEAL: 8 }
+  other (rollup housekeeping, e.g. delegation lamport patches): 3
+Solana devnet transactions on this match account:
+   3TDZUugX…YW7AJ   (settle_ai: payout)
+   2j4qqWb3…3KFN    (undelegation: the rollup hands the match back to Solana)
+   5gxnRMg7…oDtWA   (create_ai_match + delegate_match: stake locked, match sent to the rollup)
+```
+The 322 `log_move` transactions equal the 185 (Siren) + 137 (Viper) moves the referee read back from the match account when it approved the win. The other 3 are rollup housekeeping, not moves.
+
+### Each claim and where it is proven
+
+| Claim | Evidence | Status |
+|---|---|---|
+| Every game event in a staked fight is a transaction on the MagicBlock rollup | Code: [`vendetta/js/live.js`](vendetta/js/live.js) hooks attacks, blocks, powers and HP changes and calls `logMove` in [`js/chain.js`](vendetta/js/chain.js) (`log_move`, sent to `devnet-eu.magicblock.app`). Chain: the script above found 322 `log_move` transactions for the fight, all succeeded. | Verified on devnet |
+| Moves are signed by a throwaway session key, so no wallet pop-ups mid-fight | The two fee payers on the rollup are the session key and the rollup validator; during the fight the player wallet signs nothing; it signs only the stake transaction (and the optional card mint). Code: `session(id)` in `js/chain.js`. | Verified on devnet |
+| The program on the rollup tracks HP and rounds and decides the AI match | Code: `log_move` in [`onchain/programs/vendetta_escrow/src/lib.rs`](onchain/programs/vendetta_escrow/src/lib.rs) (decides at 2 rounds, then commits and undelegates). Chain: the match went DECIDED on the rollup and was undelegated in `2j4qqWb3…` before the referee acted. | Verified on devnet |
+| Stake and the house's half go into escrow in one wallet signature | `5gxnRMg7…` (CreateAiMatch + DelegateMatch in one transaction). | Verified on devnet |
+| A staked AI win pays 1.5x | `3TDZUugX…` moved 0.15 SOL from the vault to the player (balance change +0.151378 SOL including returned account rent). Rule in `lib.rs` `settle_ai`. | Verified on devnet (one win) |
+| The referee only approves a win that looks like a real fight | Code: `RULES` and `judge()` in [`vendetta/api/referee.js`](vendetta/api/referee.js): minimum 25 s, 12 player moves, 8 AI moves and 200 damage dealt. For this fight the referee returned `{"approved":true,"reason":"Clean win","fight":{"rounds":[2,0],"moves":[185,137],"damage":[200,272],"seconds":2131}}`. | In code, and one approval verified. The rejection path was exercised by `onchain/tests/ai_flow.mjs` earlier (see [onchain/README.md](onchain/README.md)); I did not re-run it for this README |
+| Free fights send nothing to the chain | Code: [`js/fight.js:206-208`](vendetta/js/fight.js): the live stream only starts when `aiStake` or `liveRoom` exists, which requires `stake > 0`. | In code |
+| House pool `Xqvh…X4eXc` is a program-controlled account with no private key | Derived as the PDA of seed `house` under the program; its on-chain owner is the escrow program. Balance 2.85 SOL when checked. | Verified on devnet |
+| Referee address `HKqn…Bt1W` | Matches the public key of the signing key used by `/api/referee` (checked locally). It is the fee payer on the payout transaction `3TDZUugX…`. | Verified on devnet |
+| Fight Cards are Metaplex Core assets with traits stored on-chain | Card `J32TT3Dz…CP48o` is owned by the Core program `CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d`; its Attributes plugin lists the traits ([Metaplex Core explorer](https://core.metaplex.com/explorer/J32TT3Dzecxh8i6uhJQfmLgcRb23D4gx7Ao42WaCP48o?env=devnet)). | Verified on devnet |
+| Rarity tiers (Common / Rare / Epic / Legendary) | One line of code: `rarity = !win ? null : sealed && perfect ? 'Legendary' : perfect \|\| lb ? 'Epic' : bet ? 'Rare' : 'Common'` in [`js/proof.js:26`](vendetta/js/proof.js). The Epic card above came from a Last Breath + sealed win. | In code |
+| Last Breath: once per match, under 30 HP | Code: `LB_HP = 30` and the `lbUsed` check in [`js/combat.js`](vendetta/js/combat.js). Seen in the demo fight. | In code |
+| PvP: a lying player can only force a refund; leaving forfeits | Code: `report_result` (mismatch sets Disputed, then refund) and `claim_forfeit` in `lib.rs`. Not exercised in the demo; `onchain/tests/flow.mjs` and `pvp_browser.cjs` cover it. I did not re-run these for this README. | In code, not re-verified today |
+
+### Transactions for the demo fight
 - Stake locked: `5gxnRMg7donez43MboeD2xSkU7VRU5uS5pBF8FkHHWCdNJVh3xYTunZrcaXAYdiyuEhKMfhkbCKebjwJrvXoDtWA`
-- **325 move transactions on the rollup**, all successful (match account `2PTGzjmGFxcSwFH8vQELgyrCzZLJ7zZhZ3WAdPjvThcH`). In Solana Explorer choose *Custom RPC* with the rollup endpoint above and open that address.
-- Payout of 0.15 SOL: `3TDZUugXtbtXfDvkZsfHCX4s6bQ2zJ3mAK23cy2vnq8ULJQTwf7SsmtVBMbmHXPkW1nGxpfgc1jYYMefvW4YW7AJ`
-- Minted Fight Card: `J32TT3Dzecxh8i6uhJQfmLgcRb23D4gx7Ao42WaCP48o` ([Metaplex Core explorer](https://core.metaplex.com/explorer/J32TT3Dzecxh8i6uhJQfmLgcRb23D4gx7Ao42WaCP48o?env=devnet))
+- Rollup hands the match back to Solana: `2j4qqWb3fEvBh2AAB2tBFgzCzto2nTqugNFuPsRMDQKMnemoXFnUAMvN4aMAZiwqVW2PokmojK3LcW856fmQ3KFN`
+- Payout: `3TDZUugXtbtXfDvkZsfHCX4s6bQ2zJ3mAK23cy2vnq8ULJQTwf7SsmtVBMbmHXPkW1nGxpfgc1jYYMefvW4YW7AJ`
+- Example rollup move transactions (open in Solana Explorer with *Custom RPC* `https://devnet-eu.magicblock.app`, or fetch with `getTransaction` on that endpoint):
+  - `2vKkB4u1QzeYmZ15xCY5hxvDd7YkXk1KCJsVZyN3GVe7Aecgth97j63xLaqySeJ3wuGTV5smxAQcinKGtm4QZAku`
+  - the script prints a count; `getSignaturesForAddress` on the match account on that endpoint lists all 325
+- Minted card: `J32TT3Dzecxh8i6uhJQfmLgcRb23D4gx7Ao42WaCP48o`
+
+### What is not claimed
+- Only staked fights run on the rollup. Free practice fights never leave the browser.
+- Moves are sent fire and forget so the fight never stalls. If a send fails it is counted in the client (`moveStats.failed`) but not retried. In the demo fight none failed, but the code does not guarantee that for every fight, so the referee judges the log that actually reached the chain.
+- Hits are sent as reconciled HP changes (up to 40 per transaction), not one transaction per animation frame.
+- Everything is devnet and unaudited.
 
 ## Architecture
 
@@ -71,7 +120,7 @@ Vercel functions:  /api/referee (pays staked AI wins)   /api/card (Fight Card me
 | Path | Contents |
 |---|---|
 | `vendetta/` | The game: HTML screens, `js/` (combat, AI, rendering, chain, live rollup stream), sounds, card art, Vercel API functions |
-| `onchain/` | Anchor program `vendetta_escrow`, IDL and tests. See [onchain/README.md](onchain/README.md) for instructions and build notes |
+| `onchain/` | Anchor program `vendetta_escrow`, IDL and tests (including `tests/verify_match.mjs`). See [onchain/README.md](onchain/README.md) for instructions and build notes |
 | `docs/` | MagicBlock reference notes, UX audit |
 | `media/` | Gameplay clips |
 
@@ -81,13 +130,13 @@ Vercel functions:  /api/referee (pays staked AI wins)   /api/card (Fight Card me
 cd vendetta
 python3 -m http.server 8765          # then open http://127.0.0.1:8765/Title_Screen_3D.html
 ```
-No build step. three.js 0.160 loads from jsDelivr through an import map. Free fights and the whole UI work offline from devnet. Staked fights need a Phantom wallet with devnet SOL and the deployed program; the referee function needs a `REFEREE_KEY` environment variable (a JSON secret-key array) when self-hosted.
+No build step. three.js 0.160 loads from jsDelivr through an import map. Staked fights need a Phantom wallet with devnet SOL and the deployed program; the referee function needs a `REFEREE_KEY` environment variable (a JSON secret-key array) when self-hosted.
 
 ### Tests
 ```bash
-cd onchain
-npm install
-REFEREE_KEY_FILE=referee.json REFEREE_JS=../vendetta/api/referee.js node tests/ai_flow.mjs
+cd onchain && npm install
+node tests/verify_match.mjs <matchId>    # count a fight's rollup moves, no keys needed
+REFEREE_KEY_FILE=referee.json REFEREE_JS=../vendetta/api/referee.js node tests/ai_flow.mjs   # full AI flow, spends devnet SOL
 ```
 
 ## Trust model and limits
