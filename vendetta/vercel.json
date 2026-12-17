@@ -1,3 +1,9 @@
 {
-  "redirects": [{ "source": "/", "destination": "/Title_Screen_3D.html", "permanent": false }]
+  "redirects": [{ "source": "/", "destination": "/Title_Screen_3D.html", "permanent": false }],
+  "headers": [
+    {
+      "source": "/(.*)\\.(glb|png|jpg|jpeg|mp3|webp)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }]
+    }
+  ]
 }

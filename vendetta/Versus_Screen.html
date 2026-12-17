@@ -19,7 +19,7 @@
 <div class="taunt">P1 · T TAUNT &nbsp;&nbsp;|&nbsp;&nbsp; P2 · Y TAUNT &nbsp;&nbsp;|&nbsp;&nbsp; ENTER SKIP</div><div class="cd" id="cd"></div>
 <script src="vendetta.js"></script>
 <script type="module">
-import * as THREE from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import * as THREE from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 const INFO={VIPER:{f:"Viper_animated.glb",idle:"Sword And Shield Idle",taunt:"Withdrawing Sword",c:"#e0a85a",line:"The sand already knows your name."},
@@ -36,7 +36,7 @@ const comp=new EffectComposer(R);comp.addPass(new RenderPass(S,cam));comp.addPas
 S.add(new THREE.HemisphereLight(0x8090b0,0x100804,.35));const key=new THREE.DirectionalLight(0xffe6cc,1.5);key.position.set(0,5,5);S.add(key);
 [[A,-1.25,-1],[B,1.25,1]].forEach(([n,x,s])=>{const l=new THREE.SpotLight(new THREE.Color(INFO[n].c),150,12,.55,.6);l.position.set(x+s*1.2,3,-2);l.target.position.set(x,1,0);S.add(l,l.target)});
 const floor=new THREE.Mesh(new THREE.CircleGeometry(9,64),new THREE.MeshStandardMaterial({color:0x0b0806,roughness:.3,metalness:.65}));floor.rotation.x=-Math.PI/2;S.add(floor);
-const L=new GLTFLoader(),MX={};let ready=0;
+const L=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),MX={};let ready=0;
 [[A,-1.25,Math.PI/2-.25,'a'],[B,1.25,-Math.PI/2+.75,'b']].forEach(([n,x,ry,k])=>L.load(INFO[n].f,g=>{const m=g.scene;m.position.set(x,0,0);m.rotation.y=ry;m.traverse(o=>{if(o.isMesh)o.frustumCulled=false});S.add(m);
  const mix=new THREE.AnimationMixer(m),cl={};g.animations.forEach(c=>cl[c.name]=c);const idle=mix.clipAction(cl[INFO[n].idle]||g.animations[0]);idle.play();
  MX[k]={mix,cl,idle,n};ready++}));
@@ -49,4 +49,4 @@ window.addEventListener('vdTaunt',e=>taunt(e.detail));
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();R.setSize(innerWidth,innerHeight);comp.setSize(innerWidth,innerHeight)});
 const clk=new THREE.Clock();let t=0;(function loop(){requestAnimationFrame(loop);const dt=Math.min(clk.getDelta(),.05);t+=dt;Object.values(MX).forEach(x=>x.mix.update(dt));
  const e=Math.max(0,1-t/2.5);cam.position.set(Math.sin(t*.3)*.25,1.35+e*.4,5.6+e*3);cam.lookAt(0,1.1,0);comp.render()})();
-</script><script src="js/pcgate.js"></script><script src="js/audio.js"></script></body></html>
+</script><script src="js/pcgate.js"></script><script src="js/audio.js"></script><script src="js/fullscreen.js"></script></body></html>

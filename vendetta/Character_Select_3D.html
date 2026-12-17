@@ -41,7 +41,7 @@ canvas{display:block}
 <div class="picker" id="pick"></div><div class="hint">← → CHOOSE · ENTER LOCK IN · ESC BACK · R RANDOM</div></div>
 <div id="ld"><div class="t">VENDETTA</div><div class="b"><i id="lb"></i></div><div id="lt" style="letter-spacing:.2em;opacity:.7">SUMMONING FIGHTERS 0%</div></div><div id="fl"></div>
 <script type="module">
-import * as THREE from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import * as THREE from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 const F=[
@@ -95,7 +95,7 @@ const bgP=new THREE.Mesh(new THREE.PlaneGeometry(22,9.4),bgM);bgP.position.set(0
 function setBG(f){bgU.mode.value=f.bg==='BG_Desert.jpg'?0:f.bg==='BG_Storm.png'?1:2;bgU.map.value=TEX[f.bg]||null;bgU.dim.value=0;}
 
 // load fighters
-const loader=new GLTFLoader(),M=[];let loaded=0;
+const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),M=[];let loaded=0;
 F.forEach((f,i)=>loader.load(f.file,g=>{const m=g.scene;m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});m.visible=false;S.add(m);
  const mix=new THREE.AnimationMixer(m),A={};g.animations.forEach(c=>A[c.name]=mix.clipAction(c));M[i]={m,mix,A,cur:null};
  if(++loaded===3){$('ld').style.opacity=0;setTimeout(()=>$('ld').remove(),600);show(0,true)}},e=>{const p=Math.min(99,Math.round((loaded+(e.total?e.loaded/e.total:0))/3*100));$('lb').style.width=p+'%';$('lt').textContent='SUMMONING FIGHTERS '+p+'%'}));
@@ -136,4 +136,4 @@ const clk=new THREE.Clock();let t=0;
 </script><script>/* fix: shrink the info panel to fit between the title and the fighter thumbnails */
 (()=>{const fit=()=>{const p=document.querySelector('.panel'),k=document.getElementById('pick');if(!p||!k)return;p.style.transform='none';
 const room=k.getBoundingClientRect().top-24-innerHeight*.14,h=p.offsetHeight;p.style.transform=h>room?`scale(${Math.max(.55,room/h)})`:'none'};
-addEventListener('resize',fit);addEventListener('load',fit);new MutationObserver(fit).observe(document.querySelector('.panel'),{childList:true,subtree:true,characterData:true});setTimeout(fit,500)})()</script><script src="js/pcgate.js"></script><script src="js/audio.js"></script></body></html>
+addEventListener('resize',fit);addEventListener('load',fit);new MutationObserver(fit).observe(document.querySelector('.panel'),{childList:true,subtree:true,characterData:true});setTimeout(fit,500)})()</script><script src="js/pcgate.js"></script><script src="js/audio.js"></script><script src="js/fullscreen.js"></script></body></html>

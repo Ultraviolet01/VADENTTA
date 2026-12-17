@@ -30,7 +30,7 @@ body{margin:0;height:100vh;overflow:hidden;background:#050404;color:var(--text);
 <div id="ld"><div class="t">VENDETTA</div><div class="b"><i id="lb"></i></div><div id="lt" style="letter-spacing:.2em;opacity:.7">ENTERING THE ARENA 0%</div></div>
 <div id="desk" style="display:none;position:fixed;inset:0;z-index:99;background:#050404;align-items:center;justify-content:center;text-align:center;font:600 18px Rajdhani;letter-spacing:.1em;padding:30px">BEST PLAYED ON DESKTOP</div>
 <script type="module">
-import * as THREE from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import * as THREE from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 const $=i=>document.getElementById(i);if(innerWidth<760)$('desk').style.display='flex';
@@ -57,7 +57,7 @@ const N=700,pg=new THREE.BufferGeometry(),pp=new Float32Array(N*3),pv=new Float3
 pg.setAttribute('position',new THREE.BufferAttribute(pp,3));const pm=new THREE.PointsMaterial({size:.04,color:0xff8a2a,transparent:true,opacity:.85,depthWrite:false,blending:THREE.AdditiveBlending});S.add(new THREE.Points(pg,pm));
 // fighters
 const F=[["Viper_animated.glb","Sword And Shield Idle",1.15,.45],["Havoc_animated.glb","Fighting Idle",.8,0],["Siren_animated.glb","Staff Idle",.9,-.45]];
-const loader=new GLTFLoader(),M=[];let n=0;
+const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),M=[];let n=0;
 F.forEach((f,i)=>loader.load(f[0],g=>{const m=g.scene;m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});m.position.set(POS[i],0,i===1?.15:0);m.rotation.y=f[3];S.add(m);
  const mix=new THREE.AnimationMixer(m);const c=g.animations.find(a=>a.name===f[1])||g.animations[0];const a=mix.clipAction(c);a.timeScale=f[2];a.time=Math.random()*c.duration;a.play();M[i]=mix;
  if(++n===3){$('ld').style.opacity=0;setTimeout(()=>$('ld').remove(),800)}},e=>{const p=Math.min(99,Math.round((n+(e.total?e.loaded/e.total:0))/3*100));$('lb').style.width=p+'%';$('lt').textContent='ENTERING THE ARENA '+p+'%'}));
@@ -72,4 +72,4 @@ const clk=new THREE.Clock();let t=0;
  if(Math.random()<.006){const pts=[];let x=.6+Math.random()*2.5,y=5;while(y>0){pts.push(new THREE.Vector3(x,y,-4));x+=(Math.random()-.5)*.6;y-=.4}bolt.geometry.setFromPoints(pts);bolt.material.opacity=1;RIMS[1].intensity=320}
  bolt.material.opacity*=.86;RIMS[1].intensity+=(110-RIMS[1].intensity)*.12;
  comp.render()})();
-</script><script type="module" src="js/flow.js"></script><script src="js/pcgate.js"></script><script src="js/audio.js"></script></body></html>
+</script><script type="module" src="js/flow.js"></script><script src="js/pcgate.js"></script><script src="js/audio.js"></script><script src="js/fullscreen.js"></script></body></html>
