@@ -1,4 +1,17 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><title>VENDETTA — How to Play</title><link rel="stylesheet" href="vendetta.css"></head><body data-ember="#ff8a2a">
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>VENDETTA — How to Play</title><link rel="stylesheet" href="vendetta.css"></head><body data-ember="#ff8a2a"><style>
+.wrap{overflow:hidden!important;padding-bottom:0!important;display:flex;flex-direction:column}
+.slides{position:relative;flex:1;min-height:0;margin-bottom:calc(7vh + 64px)}
+.slide{position:absolute;inset:0;overflow-y:auto;padding-bottom:2vh;opacity:0;pointer-events:none;transform:translateX(60px);transition:opacity .45s,transform .45s cubic-bezier(.2,.8,.2,1)}
+.slide.on{opacity:1;pointer-events:auto;transform:none}.slide.left{transform:translateX(-60px)}
+.slide .sec{margin-top:3vh}
+.snav{position:fixed;left:0;right:0;bottom:calc(4.5vh + 18px);z-index:20;display:flex;align-items:center;justify-content:center;gap:28px}
+.snav button{font:700 17px Rajdhani,sans-serif;letter-spacing:.25em;color:var(--text);background:#14110fd9;border:2px solid var(--bronze);padding:12px 30px;cursor:pointer;transition:transform .2s,background .2s,color .2s,box-shadow .2s;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+.snav button:hover:not(:disabled){background:var(--ember);color:#14110f;border-color:var(--ember);transform:scale(1.06);box-shadow:0 0 30px rgba(255,138,42,.6)}
+.snav button:active:not(:disabled){transform:scale(.96)}.snav button:disabled{opacity:.3;cursor:default}
+.snav #nx{background:var(--ember);color:#14110f;border-color:var(--ember)}
+.dots{display:flex;gap:10px;align-items:center}.dots i{width:10px;height:10px;border:1.5px solid var(--bronze);transform:rotate(45deg);cursor:pointer;transition:.25s}.dots i.on{background:var(--ember);border-color:var(--ember);transform:rotate(45deg) scale(1.3)}
+.stitle{font:700 13px Rajdhani,sans-serif;letter-spacing:.3em;opacity:.6;min-width:250px;text-align:center}
+</style>
 <style>.wrap{position:fixed;top:13vh;bottom:0;left:0;right:0;z-index:5;overflow-y:auto;padding-bottom:6vh}.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:2vw;width:min(90vw,1300px);margin:5vh auto 0}
 .col{padding:26px 28px}.col h2{margin:0 0 16px;font-family:Cinzel;font-weight:900;font-size:24px;letter-spacing:.1em;color:var(--gold)}
 .row{display:flex;align-items:center;gap:14px;margin:10px 0;font-size:17px}.k{min-width:44px;height:40px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;background:#0b0908;border:1.5px solid var(--bronze);border-bottom-width:4px;border-radius:4px}
@@ -7,7 +20,7 @@
 .tbl{width:100%;border-collapse:collapse;font-size:16px}.tbl td{padding:9px 12px;border-bottom:1px solid #ffffff14}.tbl td:first-child{font-family:Cinzel;font-weight:900;letter-spacing:.12em;width:170px}
 .col{transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s,border-color .25s}.col:hover{transform:translateY(-6px);border-color:var(--ember);box-shadow:0 14px 40px #000a,0 0 28px rgba(255,138,42,.28)}.col h2{transition:color .2s,letter-spacing .25s}.col:hover h2{color:var(--ember);letter-spacing:.24em}.row{transition:background .15s,padding-left .2s;border-radius:3px}.row:hover{background:#ff8a2a1f;padding-left:6px}.k{transition:transform .15s,background .15s,color .15s,box-shadow .15s}.row:hover .k{background:var(--ember);color:#14110f;border-color:var(--ember);transform:translateY(-2px);box-shadow:0 3px 0 #7a3d10,0 0 14px rgba(255,138,42,.5)}.k:active{transform:translateY(1px)!important;box-shadow:none!important}.tbl tr{transition:background .15s}.tbl tr:hover{background:#ffffff0d}.vd-back{transition:opacity .2s,color .2s,letter-spacing .25s}.vd-back:hover{opacity:1;color:var(--ember);letter-spacing:.28em}.c1{color:#c9c1b2}.c2{color:#4ea3ff}.c3{color:#b36bff}.c4{color:#f5c84b}</style>
 <button class="vd-back" onclick="VD.go('Title_Screen_3D.html')">ESC · BACK</button>
-<div class="wrap"><h1 class="vd-h1">HOW TO PLAY</h1><div class="vd-sub">EVERYTHING YOU NEED · SCROLL FOR MORE</div>
+<div class="wrap"><h1 class="vd-h1">HOW TO PLAY</h1><div class="vd-sub">EVERYTHING YOU NEED · ← → OR NEXT</div>
 <div class="grid">
  <div class="col vd-panel vd-cut"><h2>MOVE</h2><div class="row"><span class="k">A</span><span class="k">D</span>Walk back / forward</div><div class="row"><span class="k">SPACE</span>Dash roll (dodges attacks)</div><div class="row"><span class="k">L</span>Hold to block</div><div class="row"><span class="k">ESC</span><span class="k">P</span>Pause (fights against the AI only)</div><div class="row"><span class="k">M</span>Mute / unmute sound</div></div>
  <div class="col vd-panel vd-cut"><h2>ATTACK</h2><div class="row"><span class="k">J</span>Light attack</div><div class="row"><span class="k">U</span>Combo</div><div class="row"><span class="k">I</span>Thrust / cross</div><div class="row"><span class="k">K</span>Kick</div><div class="row"><span class="k">O</span>Heavy attack</div></div>
@@ -30,6 +43,9 @@
  <div class="col vd-panel vd-cut"><h2>FIGHT THE AI</h2><p>Free practice, no wallet needed. Or stake up to 1 SOL against the house: <b>win and get 1.5x back</b>, lose and get half your stake back.</p></div>
  <div class="col vd-panel vd-cut"><h2>CHALLENGE A FRIEND</h2><p>Open a room and share its invite code. Your friend enters the code, you both lock the same stake, and you fight live. The winner takes the whole pot.</p></div>
  <div class="col vd-panel vd-cut"><h2>FIND A MATCH</h2><p>Set the most you want to stake and we pair you with someone online. Timed rounds. The winner takes the pot.</p></div>
+ </div>
+<div class="sec">YOUR SOL IS SAFE</div>
+<div class="grid">
  <div class="col vd-panel vd-cut" style="grid-column:span 3"><h2>HOW YOUR SOL IS SAFE</h2><p><b>1.</b> Stakes are locked in an on-chain escrow before the fight. <b>2.</b> Every move is logged live on a MagicBlock Ephemeral Rollup, with no wallet pop-ups during the fight. <b>3.</b> The winner is paid on Solana seconds after the KO. If a match is abandoned or the results disagree, stakes are refunded. Best of 3 rounds.</p></div>
 </div>
 <div class="sec">FIGHT CARDS</div>
@@ -37,4 +53,15 @@
  <div class="col vd-panel vd-cut" style="grid-column:span 3"><h2>YOUR WIN, YOUR CARD</h2><p>After every match, press <b>FIGHT CARD</b> on the result screen. Save the image or post it on X for free. After a win you can also <b>MINT CARD</b> to keep it in your wallet as a collectible you can trade (about 0.005 SOL, optional).</p>
  <table class="tbl"><tr><td class="c1">COMMON</td><td>Win a match</td></tr><tr><td class="c2">RARE</td><td>Win a staked match</td></tr><tr><td class="c3">EPIC</td><td>Win UNTOUCHED, or win a match where you landed Last Breath</td></tr><tr><td class="c4">LEGENDARY</td><td>Seal the Vendetta after an UNTOUCHED win</td></tr></table></div>
 </div></div>
-<script src="vendetta.js"></script><script>addEventListener('keydown',e=>{if(e.key==='Escape')VD.go('Title_Screen_3D.html')})</script><script src="js/pcgate.js"></script><script src="js/audio.js"></script><script src="js/fullscreen.js"></script></body></html>
+<script src="vendetta.js"></script><script>addEventListener('keydown',e=>{if(e.key==='Escape')VD.go('Title_Screen_3D.html')})</script><script>(function(){
+const wrap=document.querySelector('.wrap'),kids=[...wrap.children],start=kids.findIndex(e=>e.classList.contains('vd-sub'))+1;
+const box=document.createElement('div');box.className='slides';const slides=[];let cur=null;
+kids.slice(start).forEach(e=>{if(e.classList.contains('sec')||(e.classList.contains('grid')&&!(cur&&cur.lastElementChild&&cur.lastElementChild.classList.contains('sec')&&cur.children.length===1))){cur=document.createElement('div');cur.className='slide';slides.push(cur)}cur.appendChild(e)});
+slides.forEach(sl=>box.appendChild(sl));wrap.appendChild(box);
+const names=slides.map(sl=>{const t=sl.querySelector('.sec');return t?t.textContent.trim():'CONTROLS'});
+const nav=document.createElement('div');nav.className='snav';nav.innerHTML='<button id="pv">◀ PREV</button><div><div class="dots">'+slides.map(()=>'<i></i>').join('')+'</div></div><span class="stitle"></span><button id="nx">NEXT ▶</button>';
+document.body.appendChild(nav);const dots=[...nav.querySelectorAll('.dots i')],pv=nav.querySelector('#pv'),nx=nav.querySelector('#nx'),st=nav.querySelector('.stitle');
+let i=0;const show=n=>{if(n<0||n>=slides.length)return;slides.forEach((sl,j)=>{sl.classList.toggle('on',j===n);sl.classList.toggle('left',j<n)});dots.forEach((d,j)=>d.classList.toggle('on',j===n));i=n;pv.disabled=n===0;nx.textContent=n===slides.length-1?'DONE ✓':'NEXT ▶';st.textContent=(n+1)+' / '+slides.length+' · '+names[n];slides[n].scrollTop=0};
+pv.onclick=()=>show(i-1);nx.onclick=()=>i===slides.length-1?VD.go('Title_Screen_3D.html'):show(i+1);dots.forEach((d,j)=>d.onclick=()=>show(j));
+addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='Enter'||e.key===' '){e.preventDefault();nx.click()}if(e.key==='ArrowLeft'){e.preventDefault();show(i-1)}});
+show(0);})();</script><script src="js/pcgate.js"></script><script src="js/audio.js"></script><script src="js/fullscreen.js"></script></body></html>
