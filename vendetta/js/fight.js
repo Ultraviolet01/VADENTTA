@@ -251,7 +251,7 @@ game.leave = async (r) => {
     } catch (e) {
       console.error(e);
       VD.toast('SETTLEMENT PENDING', 'Your stake is safe in escrow. Go back to the title screen with your wallet connected to retry settling.', 'err', 9000);
-      return;
+      q.set('pending', '1');
     }
   }
   // Staked AI fight: the rollup decided it from the move log; the referee pays out.
@@ -269,7 +269,7 @@ game.leave = async (r) => {
     } catch (e) {
       console.error(e);
       VD.toast('SETTLEMENT PENDING', 'Your stake is safe in escrow. Go back to the title screen with your wallet connected to retry.', 'err', 9000);
-      return;
+      q.set('pending', '1');
     }
   }
   const refunded = chainRes && chainRes.status !== 'DECIDED';
@@ -317,7 +317,9 @@ async function boot() {
     window.__ready = true; return;
   }
   renderer.setAnimationLoop(now => {
-    const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    if (game.paused) { draw(0); return; }
+    t += dt;
     if (game.step) game.step(dt, t);
     else for (const f of fighters) f.mixer.update(dt);
     arena.update(dt, t, fighters[0].x, fighters[1].x);
@@ -325,3 +327,25 @@ async function boot() {
   });
 }
 boot();
+
+// ---- Pause (Esc / P / button): fights against the AI only. Never in a duel against a person.
+if (mode === 'ai' && !P.get('demo') && sessionStorage.getItem('vd.capture') !== '1') {
+  const st = document.createElement('style');
+  st.textContent = '.vd-pause{position:fixed;inset:0;z-index:9000;background:#050404d9;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Rajdhani,sans-serif;color:#f0e6d6}.vd-pause.on{display:flex}.vd-pause h2{font:900 44px Cinzel,serif;letter-spacing:.3em;margin:0 0 14px;padding-left:.3em}.vd-pause button{width:300px;font:700 20px Rajdhani,sans-serif;letter-spacing:.3em;color:#f0e6d6;background:#14110fd9;border:2px solid #a8743a;padding:13px 0;cursor:pointer;transition:.2s}.vd-pause button:hover{background:#ff8a2a;color:#14110f;border-color:#ff8a2a;transform:scale(1.05)}.vd-pause small{opacity:.55;letter-spacing:.2em;font-size:13px}.vd-pbtn{position:fixed;top:.6vh;left:3vw;z-index:9999;height:28px;padding:0 12px;font:700 13px Rajdhani,sans-serif;letter-spacing:.2em;color:#f0e6d6;background:#14110fcc;border:1px solid #a8743a;cursor:pointer}.vd-pbtn:hover{background:#ff8a2a;color:#14110f}@media(max-width:760px){.vd-pbtn{display:none}}';
+  document.head.appendChild(st);
+  const ov = document.createElement('div'); ov.className = 'vd-pause';
+  ov.innerHTML = '<h2>PAUSED</h2><button data-a="r">RESUME</button><button data-a="q">QUIT FIGHT</button><small>ESC / P TO RESUME</small>';
+  document.body.appendChild(ov);
+  const pb = document.createElement('button'); pb.className = 'vd-pbtn'; pb.textContent = 'II PAUSE'; pb.title = 'Pause (Esc or P)';
+  document.body.appendChild(pb);
+  const canPause = () => !match.left && match.state !== 'done';
+  const setP = on => {
+    if (on && !canPause()) return;
+    game.paused = on; ov.classList.toggle('on', on); pb.blur();
+  };
+  game.pause = setP;
+  pb.onclick = () => setP(!game.paused);
+  ov.onclick = e => { const a = e.target.dataset && e.target.dataset.a; if (a === 'r') setP(false); if (a === 'q') VD.go('Mode_Select.html'); };
+  addEventListener('keydown', e => { if (e.code === 'Escape' || e.code === 'KeyP') { e.preventDefault(); setP(!game.paused); } });
+  addEventListener('blur', () => { if (!game.paused && game.fighting) setP(true); });
+}
