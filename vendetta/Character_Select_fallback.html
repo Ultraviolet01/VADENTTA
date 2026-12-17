@@ -38,9 +38,9 @@ canvas{position:fixed;inset:0;pointer-events:none}
 <script>
 if(innerWidth<760)document.getElementById('desk').style.display='flex';
 const F=[
-{n:"VIPER",r:"DESERT ASSASSIN",c:"#d9a95a",fx:"sand",s:[95,55,45],bio:"A ghost of the dunes. Strikes fast with twin curved daggers and vanishes before the sand settles.",p:[["Q","DUST BLIND","Blinds the enemy, most attacks miss"],["E","BLADE DASH","Unstoppable lunge through the foe"]]},
-{n:"HAVOC",r:"LIGHTNING BRUTE",c:"#7fb2ff",fx:"spark",s:[40,98,55],bio:"Forged in the storm cliffs. Every punch carries thunder, and every step shakes the ground.",p:[["Q","LIGHTNING STRIKE","Calls a bolt down on the target"],["E","STUN WAVE","Shockwave that freezes nearby foes"]]},
-{n:"SIREN",r:"WATER GUARDIAN",c:"#3fd6e0",fx:"water",s:[70,60,95],bio:"Keeper of the drowned shrine. Holds enemies at spear's length and turns the tide with the sea itself.",p:[["Q","HEALING WAVE","Restores health with a rising tide"],["E","WATER SHIELD","Barrier that absorbs incoming hits"]]}];
+{n:"VIPER",r:"DESERT ASSASSIN",c:"#d9a95a",fx:"sand",s:[95,55,45],bio:"A ghost of the dunes. Strikes fast with twin curved daggers and vanishes before the sand settles.",p:[["N","DUST BLIND","Blinds the enemy, most attacks miss"],["Z","BLADE DASH","Unstoppable lunge through the foe"]]},
+{n:"HAVOC",r:"LIGHTNING BRUTE",c:"#7fb2ff",fx:"spark",s:[40,98,55],bio:"Forged in the storm cliffs. Every punch carries thunder, and every step shakes the ground.",p:[["N","LIGHTNING STRIKE","Calls a bolt down on the target"],["Z","STUN WAVE","Shockwave that freezes nearby foes"]]},
+{n:"SIREN",r:"WATER GUARDIAN",c:"#3fd6e0",fx:"water",s:[70,60,95],bio:"Keeper of the drowned shrine. Holds enemies at spear's length and turns the tide with the sea itself.",p:[["N","HEALING WAVE","Restores health with a rising tide"],["Z","WATER SHIELD","Barrier that absorbs incoming hits"]]}];
 let sel=0,locked=false;const $=i=>document.getElementById(i),pick=$('pick');
 F.forEach((f,i)=>{const d=document.createElement('div');d.className='pk';d.dataset.n=f.n;d.style.borderBottom='4px solid '+f.c;d.style.backgroundImage=`url(Face_${f.n[0]+f.n.slice(1).toLowerCase()}.png)`;d.onclick=()=>show(i);pick.appendChild(d)});
 const go=document.createElement('button');go.className='go';go.textContent='LOCK IN';go.onclick=lock;pick.appendChild(go);
