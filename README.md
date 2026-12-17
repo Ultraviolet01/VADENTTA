@@ -102,7 +102,6 @@ The 322 `log_move` transactions equal the 185 (Siren) + 137 (Viper) moves the re
 - Only staked fights run on the rollup. Free practice fights never leave the browser.
 - Moves are sent fire and forget so the fight never stalls. If a send fails it is counted in the client (`moveStats.failed`) but not retried. In the demo fight none failed, but the code does not guarantee that for every fight, so the referee judges the log that actually reached the chain.
 - Hits are sent as reconciled HP changes (up to 40 per transaction), not one transaction per animation frame.
-- Everything is devnet and unaudited.
 
 ## Architecture
 
@@ -143,7 +142,7 @@ REFEREE_KEY_FILE=referee.json REFEREE_JS=../vendetta/api/referee.js node tests/a
 - **AI matches:** the rollup program decides the winner from the logged moves, and the referee only approves it if the fight looks real (minimum rounds, damage and move counts). A rejected win is paid as a loss.
 - **PvP matches:** the fight runs client-side and the result is the two players' agreement. A lying player can only force a refund, never take the pot. Leaving mid-fight forfeits your stake.
 - Devnet only. The program is a hackathon build and has not been audited.
-- This uses the public MagicBlock rollup, not the private (TEE) one.
+- This uses the public MagicBlock rollup.
 
 ## Credits
-All characters, arenas, art, sound and UI are original to this project. Built with three.js, Anchor, MagicBlock Ephemeral Rollups, and Metaplex Core.
+All characters, arenas, art, sound and UI are original to this project. Built with three.js, blender, Anchor, MagicBlock Ephemeral Rollups, and Metaplex Core.
