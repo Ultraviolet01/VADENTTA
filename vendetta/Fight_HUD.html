@@ -50,10 +50,10 @@
 <canvas id="game"></canvas>
 <div class="top">
  <div class="side l"><div class="port" style="background:#14110f url(Portrait_Viper.png) 58% 13%/330% auto no-repeat"></div><div class="col"><div class="bar"><div class="lag" id="l1"></div><div class="hp" id="h1"></div></div><div class="nm">VIPER</div>
-  <div class="wins" id="w1"><b></b><b></b></div><div class="pw"><div class="ic" id="q1">Q<i></i></div><div class="ic" id="e1">E<i></i></div></div></div></div>
+  <div class="wins" id="w1"><b></b><b></b></div><div class="pw"><div class="ic" id="q1">N<i></i></div><div class="ic" id="e1">M<i></i></div></div></div></div>
  <div class="timer"><div class="t" id="tm">60</div><div class="rd" id="rd">ROUND 1</div></div>
  <div class="side r"><div class="port" style="background:#14110f url(Portrait_Havoc.png) 52% 12%/330% auto no-repeat;transform:scaleX(-1)"></div><div class="col"><div class="bar"><div class="lag" id="l2"></div><div class="hp" id="h2"></div></div><div class="nm">HAVOC</div>
-  <div class="wins" id="w2"><b></b><b></b></div><div class="pw"><div class="ic" id="q2">Q<i></i></div><div class="ic" id="e2">E<i></i></div></div></div></div>
+  <div class="wins" id="w2"><b></b><b></b></div><div class="pw"><div class="ic" id="q2">N<i></i></div><div class="ic" id="e2">M<i></i></div></div></div></div>
 </div>
 <div class="pot">POT · 0.2 SOL</div>
 <div class="er"><i></i>RESULT SETTLES ON A MAGICBLOCK EPHEMERAL ROLLUP</div>
@@ -79,7 +79,7 @@ function headCrop(el,src,flip){const im=new Image();im.onload=()=>{const c=docum
 
 // HUD v2: round pips beside the timer, power icons with names
 (()=>{const tw=document.createElement('div');tw.className='tw';tw.append($('w1'),$('w2'));document.querySelector('.timer').append(tw)})();
-HUD.powers=(p,list)=>list.forEach(([k,name,glyph])=>{const e=$(k+p);e.title=name;e.innerHTML='<span class="k">'+k.toUpperCase()+'</span><span class="g">'+glyph+'</span>'+name.split(' ')[0]+'<i></i>'});
+HUD.powers=(p,list)=>list.forEach(([k,name,glyph])=>{const e=$(k+p);e.title=name;e.innerHTML='<span class="k">'+({q:'N',e:'M'}[k]||k.toUpperCase())+'</span><span class="g">'+glyph+'</span>'+name.split(' ')[0]+'<i></i>'});
 const ports=document.querySelectorAll('.port');ports[0].style.cssText='background:#14110f url(Face_Viper.png) center/cover';ports[1].style.cssText='background:#14110f url(Face_Havoc.png) center/cover;transform:scaleX(-1)';
 
 </script><link rel="stylesheet" href="vendetta.css"><script src="vendetta.js"></script>

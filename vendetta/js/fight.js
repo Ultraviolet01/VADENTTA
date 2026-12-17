@@ -99,7 +99,7 @@ function syncHUD() {
   });
   // Last Breath: tell the player once per match the moment it unlocks
   const me = fighters[0];
-  if (game.fighting && !me.lbUsed && !me.lbTold && me.hp > 0 && me.hp < 30) { me.lbTold = true; VD.toast('LAST BREATH READY', 'Press F: one lunging strike, once per match. Refunded if it misses.', 'ok', 4500); }
+  if (game.fighting && !me.lbUsed && !me.lbTold && me.hp > 0 && me.hp < 30) { me.lbTold = true; VD.toast('LAST BREATH READY', 'Press H: one lunging strike, once per match. Refunded if it misses.', 'ok', 4500); }
 }
 
 /** One simulation frame. Controllers → powers → fighters → strikes → HUD. */
@@ -178,15 +178,15 @@ match.onEvent = (type) => {
 if (sessionStorage.getItem('vd.capture') !== '1') SND.music(arenaId === 'stormforge' ? 'fight_stormforge' : 'fight_sandtemple');
 game.step = (dt) => match.step(dt);
 
-// ---- Vendetta Seal: after winning the match, press F in the moment after the KO
+// ---- Vendetta Seal: after winning the match, press H in the moment after the KO
 // to seal it with your fighter's signature strike (shown on the result screen).
 const SEAL = { VIPER: 0xffb347, HAVOC: 0x88bbff, SIREN: 0x3fd6e0 };
 match.onEvent = (prev => (type, d) => {
   prev(type, d);
-  if (type === 'end' && d && d.p1Won && !P.get('demo')) setTimeout(() => { if (match.state === 'done' && !match.left) VD.toast('SEAL THE VENDETTA', 'Press F now.', 'ok', 2200); }, 600);
+  if (type === 'end' && d && d.p1Won && !P.get('demo')) setTimeout(() => { if (match.state === 'done' && !match.left) VD.toast('SEAL THE VENDETTA', 'Press H now.', 'ok', 2200); }, 600);
 })(match.onEvent);
 addEventListener('keydown', e => {
-  if (e.code !== 'KeyF' || match.state !== 'done' || !match.result || !match.result.p1Won || match.result.sealed || match.left) return;
+  if ((e.code !== 'KeyF' && e.code !== 'KeyH') || match.state !== 'done' || !match.result || !match.result.p1Won || match.result.sealed || match.left) return;
   const [w, l] = fighters, col = SEAL[w.def.name] || 0xff3b2a, dir = Math.sign(l.x - w.x) || 1;
   match.result.sealed = true; match.hold = match.t + 2.6;
   w.attack = null; w.setState('idle'); w.cast(w.def.powers.e.cast, w.def.powers.e.castSpeed, .7);
