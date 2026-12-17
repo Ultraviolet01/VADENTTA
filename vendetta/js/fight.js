@@ -261,7 +261,7 @@ game.leave = async (r) => {
     let lastSay = '';
     const say = t => { if (t === lastSay) return; lastSay = t; VD.toast('SETTLING ON-CHAIN', t, 'info', 6000); };
     try {
-      aiRes = await finishAi(BigInt(aiStake.id), say);
+      aiRes = await (game.settleP || finishAi(BigInt(aiStake.id), say));
       if (aiRes.sig) q.set('tx', aiRes.sig);
       sessionStorage.removeItem('vd.ai');
       if (aiRes.outcome === 'win' && !r.p1Won) VD.toast('THE CHAIN SAYS YOU WON', 'The rollup\'s move log decided this one.', 'ok', 6000);
@@ -349,3 +349,13 @@ if (mode === 'ai' && !P.get('demo') && sessionStorage.getItem('vd.capture') !== 
   addEventListener('keydown', e => { if (e.code === 'Escape' || e.code === 'KeyP') { e.preventDefault(); setP(!game.paused); } });
   addEventListener('blur', () => { if (!game.paused && game.fighting) setP(true); });
 }
+
+// Staked AI fight: start settling the instant the match ends, while the KO / Seal moment plays,
+// so the result screen appears as soon as possible instead of waiting for the hold to finish.
+match.onEvent = (prev => (type, d) => {
+  prev(type, d);
+  if (type === 'end' && aiStake && !game.settleP) {
+    game.settleP = import('./live.js').then(({ finishAi }) => finishAi(BigInt(aiStake.id), () => {}));
+    game.settleP.catch(() => {});
+  }
+})(match.onEvent);

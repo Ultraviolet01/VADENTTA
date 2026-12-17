@@ -67,11 +67,11 @@ export async function finishAi(id, say = () => {}) {
   for (let i = 0; i < 40 && chain.movesPending(); i++) await sleep(250);
   say('The rollup is sealing the fight…');
   let m = null;
-  for (let i = 0; i < 90; i++) {
+  for (let i = 0; i < 300; i++) {
     m = await chain.fetchMatch(id).catch(() => null);
     if (!m) break;                                   // already settled (closed)
     if (!m.delegated && m.statusName !== 'LOCKED') break;
-    await sleep(1000);
+    await sleep(300);
   }
   if (m && m.delegated) throw new Error('The rollup has not returned the match yet');
   say('Referee checking the move log and paying out…');
