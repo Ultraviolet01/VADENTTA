@@ -84,7 +84,9 @@ if (page.startsWith('Stake_Screen')) {
   const showWallet = ({ pk, bal }) => {
     chip.textContent = chain.short(pk) + ' · ' + bal.toFixed(2) + ' SOL'; chip.style.borderColor = '#6fd18b';
     youLine.textContent = 'YOU · ' + chain.short(pk);
+    if (/CONNECT/.test(lock.textContent)) lock.textContent = 'LOCK STAKE';
   };
+  if (!chain.walletKey()) lock.textContent = 'CONNECT WALLET TO STAKE';
   const ensureWallet = async () => chain.walletKey() || (showWallet(await connectAndShow(false)), chain.walletKey());
   connectAndShow(true).then(showWallet).catch(() => {});
   chip.style.cursor = 'pointer';
@@ -119,11 +121,13 @@ if (page.startsWith('Stake_Screen')) {
     };
     btns.forEach((b, i) => { b.textContent = AMTS[i]; b.onclick = () => show(AMTS[i]); });
     document.querySelector('.pot .s').textContent = 'YOU STAKE';
-    document.querySelector('.esc').innerHTML = 'Your stake and the house\'s half lock on-chain. Every move streams to a MagicBlock Ephemeral Rollup, and the payout lands the moment the fight ends. One wallet signature. <a href="#" id="free" style="color:#f5c84b">Fight for free instead</a>';
-    $('#free').onclick = e => { e.preventDefault(); VD.go(`Versus_Screen.html?mode=ai&stake=0&p1=${me}&p2=${opp}`); };
+    document.querySelector('.esc').textContent = 'Locked on-chain · every move on a MagicBlock rollup · paid the moment you win.';
+    const free = document.createElement('button'); free.className = 'btn cut vd-free'; free.textContent = 'FIGHT FOR FREE';
+    lock.insertAdjacentElement('afterend', free);
+    free.onclick = () => VD.go(`Versus_Screen.html?mode=ai&stake=0&p1=${me}&p2=${opp}`);
     show(.1);
     st.textContent = 'Choose a stake · max ' + chain.AI_MAX + ' SOL against the AI';
-    chain.houseBalance().then(h => { if (h < .06) { lock.disabled = true; st.textContent = 'The house pool is empty right now. Fight for free below.'; } }).catch(() => {});
+    chain.houseBalance().then(h => { if (h < .06) { lock.disabled = true; st.textContent = 'The house pool is empty right now. Use FIGHT FOR FREE.'; } }).catch(() => {});
     addEventListener('stakeRequested', async () => {
       if (busy) return; busy = true;
       try {

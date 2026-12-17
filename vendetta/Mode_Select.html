@@ -9,7 +9,7 @@ canvas{position:fixed;inset:0;pointer-events:none}
 h1{position:fixed;top:12vh;left:0;right:0;text-align:center;margin:0;font-family:Cinzel;font-weight:900;font-size:clamp(30px,3.4vw,58px);letter-spacing:.14em;text-shadow:0 0 30px rgba(255,138,42,.4)}
 .sub{position:fixed;top:calc(12vh + clamp(30px,3.4vw,58px) + 14px);left:0;right:0;text-align:center;letter-spacing:.35em;font-weight:600;color:var(--bronze);font-size:15px}
 .cards{position:fixed;top:27vh;bottom:15vh;left:50%;transform:translateX(-50%);display:flex;gap:2.4vw;width:min(92vw,1500px)}
-.card{--c:#e0a85a;flex:1;position:relative;overflow:hidden;cursor:pointer;background:#0d0a08;clip-path:polygon(22px 0,100% 0,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%,0 22px);transition:flex .45s cubic-bezier(.2,.8,.2,1),transform .3s;filter:saturate(.7) brightness(.7);animation:up .7s both}
+.card{--c:#e0a85a;flex:1;position:relative;overflow:hidden;cursor:pointer;background:#0d0a08;clip-path:polygon(22px 0,100% 0,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%,0 22px);transition:flex .45s cubic-bezier(.2,.8,.2,1),transform .3s;filter:saturate(.85) brightness(.85);animation:up .7s both}
 .card:nth-child(1){animation-delay:.1s}.card:nth-child(2){animation-delay:.22s}.card:nth-child(3){animation-delay:.34s}@keyframes up{from{opacity:0;transform:translateY(50px)}}
 .card .bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 85%,color-mix(in srgb,var(--c) 55%,transparent),transparent 65%),linear-gradient(180deg,#0d0a08,color-mix(in srgb,var(--c) 18%,#0d0a08))}
 .card img{position:absolute;left:50%;bottom:-2%;height:92%;transform:translateX(-50%) scale(.96);filter:drop-shadow(0 0 30px color-mix(in srgb,var(--c) 60%,transparent));transition:transform .5s cubic-bezier(.2,.8,.2,1)}
@@ -36,7 +36,7 @@ h1{position:fixed;top:12vh;left:0;right:0;text-align:center;margin:0;font-family
  <div class="card" data-m="friend" style="--c:#7fb2ff"><div class="bg"></div><img src="Hero_Havoc.png"><div class="shade"></div><div class="frame"></div>
   <div class="txt"><div class="num">02 · PRIVATE DUEL</div><div class="t">CHALLENGE A FRIEND</div><div class="d">Create a room, share the code, and both lock a stake. Winner takes the pot.</div><span class="tag">STAKE SOL · ROOM CODE</span></div></div>
  <div class="card" data-m="online" style="--c:#3fd6e0"><div class="bg"></div><img src="Hero_Siren.png"><div class="shade"></div><div class="frame"></div>
-  <div class="txt"><div class="num">03 · RANKED</div><div class="t">FIND A MATCH</div><div class="d">Get paired with a fighter online at your stake level.</div><span class="tag">LIVE</span></div></div>
+  <div class="txt"><div class="num">03 · ONLINE</div><div class="t">FIND A MATCH</div><div class="d">Get paired with a fighter online at your stake level.</div><span class="tag">STAKE MATCH</span></div></div>
 </div>
 <div class="hint">← → CHOOSE &nbsp;·&nbsp; ENTER SELECT &nbsp;·&nbsp; ESC BACK</div>
 <div class="lock" id="lock" style="display:none"></div>

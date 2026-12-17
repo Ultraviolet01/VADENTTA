@@ -15,9 +15,9 @@
 <div class="btns"><button class="vd-btn main" id="re">REMATCH</button><button class="vd-btn" id="nw">NEW FIGHTER</button><button class="vd-btn" id="mn">MENU</button></div></div></div>
 <script src="vendetta.js"></script><script>
 const P=new URLSearchParams(location.search),me=(P.get('me')||'VIPER').toUpperCase(),w=(P.get('w')||'HAVOC').toUpperCase(),cap=s=>s[0]+s.slice(1).toLowerCase();
-document.getElementById('img').src='Portrait_'+cap(me)+'.png';document.getElementById('w').textContent=w;document.getElementById('sc').textContent='ROUNDS '+(P.get('score')||'0 – 2');
+document.getElementById('img').src='Portrait_'+cap(me)+'.png';document.getElementById('w').textContent=w;document.getElementById('sc').textContent='ROUNDS '+(()=>{const v=P.get('score')||'0';return /[-–]/.test(v)?v:v+' – 2'})();
 const stake=+(P.get('stake')||0);document.getElementById('amt').textContent=stake?'−'+stake+' SOL':'PRACTICE MATCH';
-const TIPS={VIPER:'Use <b>Q · Dust Blind</b> before you rush in. A blinded enemy misses most attacks.',HAVOC:'Keep moving when a blue ring appears under you. <b>Lightning Strike</b> can be dodged.',SIREN:'Stay at spear length. <b>Spear Thrust</b> outranges every other attack.'};
+const TIPS={VIPER:'Use <b>N · Dust Blind</b> before you rush in. A blinded enemy misses most attacks.',HAVOC:'Keep moving when a blue ring appears under you. <b>Lightning Strike</b> can be dodged.',SIREN:'Stay at spear length. <b>Spear Thrust</b> outranges every other attack.'};
 document.getElementById('tip').innerHTML='TIP · '+(TIPS[me]||'');
 {const L=document.querySelector('.loss'),n=L.querySelector('div:last-child');
 if(P.get('mode')==='ai'&&+P.get('bet')>0){L.querySelector('.l').textContent='STAKE LOST VS THE HOUSE';document.getElementById('amt').textContent='−'+stake+' SOL';n.innerHTML='Half your '+P.get('bet')+' SOL stake came back to your wallet.'+(P.get('tx')?' · <a style="color:#f5c84b" target="_blank" href="https://explorer.solana.com/tx/'+P.get('tx')+'?cluster=devnet">View transaction</a>':'')}
