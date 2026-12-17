@@ -1,7 +1,7 @@
 // VENDETTA audio: plays files from sound/ when they exist and silently skips missing ones,
 // so sounds can be dropped in one at a time. Names follow docs/sound-prompts.md.
 // Voice lines may have variants: name_1.mp3, name_2.mp3, name_3.mp3 (one is picked at random).
-// Volume: localStorage vd.sfx / vd.music (0..1). M toggles mute.
+// Volume: localStorage vd.sfx / vd.music (0..1). Z toggles mute (M is the second power in a fight).
 (function () {
   if (window.VDAudio) return;
   const DIR = (document.currentScript && document.currentScript.src.replace(/js\/audio\.js.*$/, '')) || '';
@@ -69,7 +69,7 @@
     if (gain) gain.gain.value = m ? 0 : sfxVol; if (music) music.volume = m ? 0 : musVol;
     if (window.VD && VD.toast) VD.toast(m ? 'SOUND OFF' : 'SOUND ON', 'Press M to toggle', 'info', 1500);
   }
-  addEventListener('keydown', e => { if ((e.key === 'm' || e.key === 'M') && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) setMute(!muted); });
+  addEventListener('keydown', e => { if ((e.key === 'z' || e.key === 'Z') && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) setMute(!muted); });
 
   function setVolume(sfx, mus) {
     if (sfx != null) { sfxVol = sfx; localStorage.setItem('vd.sfx', sfx); if (gain && !muted) gain.gain.value = sfx; }
