@@ -280,6 +280,7 @@ game.leave = async (r) => {
     q.set('pot', String(aiRes ? (aiRes.outcome === 'win' ? +(stake * 1.5).toFixed(3) : 0) : mode === 'ai' || refunded ? (refunded ? stake : 0) : +(stake * 2).toFixed(3)));
     if (r.perfect) q.set('perfect', '1');
     if (r.sealed) q.set('seal', '1');
+    if (fighters[0].lbUsed) q.set('lb', '1');
     q.set('hits', r.stats.hits); q.set('combo', r.stats.bestCombo); q.set('powers', r.stats.powers); q.set('time', r.time);
     VD.go('Victory_Screen.html?' + q);
   } else {

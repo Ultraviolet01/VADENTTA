@@ -20,6 +20,11 @@
   const streak = rec.streak > 0 ? `${rec.streak}W` : `${-rec.streak}L`;
   const pot = +(P.get('pot') || 0), lost = +(P.get('stake') || 0);
   const money = !bet ? 'PRACTICE' : win ? `+${pot} SOL` : `−${human ? bet : lost} SOL`;
+  // Rarity: Common = win, Rare = staked win, Epic = UNTOUCHED or Last Breath win, Legendary = sealed UNTOUCHED. Shared cards show it too; minting is optional.
+  const R4 = { Common: '#c9c1b2', Rare: '#4ea3ff', Epic: '#b36bff', Legendary: '#f5c84b' };
+  const sweep = /^2\s*[–-]\s*0$/.test(P.get('score') || ''), perfect = P.get('perfect') === '1', lb = P.get('lb') === '1';
+  const rarity = !win ? null : sealed && perfect ? 'Legendary' : perfect || lb ? 'Epic' : bet ? 'Rare' : 'Common';
+  const template = !!window.__cardTemplate;   // static art for minted cards: no per-fight numbers
   const ACC = { VIPER: '#e0a040', HAVOC: '#6aa8ff', SIREN: '#3fd6d0' }, acc = ACC[me] || '#f5c84b';
   const gold = win ? '#f5c84b' : '#ff6b57';
 
@@ -43,12 +48,16 @@
     g.textBaseline = 'alphabetic';
     g.fillStyle = gold; g.font = '900 22px Cinzel'; g.letterSpacing = '8px'; g.fillText('VENDETTA · FIGHT CARD', x, 70);
     g.letterSpacing = '2px'; g.fillStyle = '#f3e9dc'; g.font = '900 92px Cinzel'; g.fillText(win ? 'VICTORY' : 'DEFEAT', x - 4, 170);
+    if (!template) {
     g.font = '700 26px Rajdhani'; g.letterSpacing = '6px'; g.fillStyle = '#f3e9dccc'; g.fillText(`${me}  VS  ${opp}`, x, 215);
     // badge: human / house AI
     const badge = human ? 'VS HUMAN' : 'VS HOUSE AI', bc = human ? '#6fd18b' : '#88bbff';
     g.font = '700 18px Rajdhani'; g.letterSpacing = '4px'; const bw = g.measureText(badge).width + 28;
     g.strokeStyle = bc; g.lineWidth = 2; g.strokeRect(x, 238, bw, 34); g.fillStyle = bc; g.fillText(badge, x + 14, 262);
     g.fillStyle = '#f3e9dc99'; g.fillText(bet ? 'LIVE ON MAGICBLOCK' : 'PRACTICE', x + bw + 16, 262);
+    } else { g.font = '700 26px Rajdhani'; g.letterSpacing = '6px'; g.fillStyle = '#f3e9dccc'; g.fillText(me, x, 215); }
+    if (template) { g.font = '900 54px Cinzel'; g.fillStyle = rarity ? R4[rarity] : gold; g.fillText((rarity || '').toUpperCase(), x - 3, 360); g.font = '600 20px Rajdhani'; g.letterSpacing = '3px'; g.fillStyle = '#f3e9dc99'; g.fillText('EARNED IN THE ARENA · VENDETTA', x, 410); g.fillText('VENDETTA-GAME.VERCEL.APP', x, 620); }
+    if (!template) {
     // money
     g.letterSpacing = '0px'; g.font = '900 70px Cinzel'; g.fillStyle = gold; g.shadowColor = gold; g.shadowBlur = 24; g.fillText(money, x - 3, 365); g.shadowBlur = 0;
     // tiles
@@ -63,6 +72,7 @@
     g.font = '600 18px Rajdhani'; g.letterSpacing = '2px'; g.fillStyle = tx ? '#88bbff' : '#f3e9dc77';
     g.fillText(tx ? `◆ PROOF ON SOLANA · ${tx.slice(0, 8)}…${tx.slice(-6)}` : '◆ EVERY STAKED MOVE IS LOGGED ON A MAGICBLOCK ROLLUP', x, 560);
     g.fillStyle = '#f3e9dc66'; g.fillText(location.host.toUpperCase(), x, 620);
+    }
     // wax seal
     if (sealed) {
       g.save(); g.translate(500, 120); g.rotate(-.26);
@@ -72,7 +82,14 @@
       g.strokeStyle = '#ffd9c955'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 50, 0, 7); g.stroke();
       g.fillStyle = '#ffe3d6'; g.textAlign = 'center'; g.font = '900 17px Cinzel'; g.fillText('VENDETTA', 0, -2); g.font = '900 15px Cinzel'; g.fillText('SEALED', 0, 20); g.restore();
     }
-    g.strokeStyle = gold + '66'; g.lineWidth = 2; g.strokeRect(12, 12, W - 24, H - 24);
+    if (rarity) {   // rarity frame: double border + ribbon
+      const rc = R4[rarity];
+      g.save(); g.strokeStyle = rc; g.lineWidth = 6; g.shadowColor = rc; g.shadowBlur = rarity === 'Common' ? 0 : 22; g.strokeRect(8, 8, W - 16, H - 16); g.restore();
+      g.strokeStyle = rc + '88'; g.lineWidth = 1.5; g.strokeRect(20, 20, W - 40, H - 40);
+      g.font = '900 24px Cinzel'; g.letterSpacing = '5px'; const rw = g.measureText('◆ ' + rarity.toUpperCase()).width + 60;
+      g.fillStyle = rc; g.beginPath(); g.moveTo(8, 40); g.lineTo(rw, 40); g.lineTo(rw - 24, 84); g.lineTo(8, 84); g.fill();
+      g.fillStyle = '#0b0908'; g.fillText('◆ ' + rarity.toUpperCase(), 26, 72); g.letterSpacing = '0px';
+    } else { g.strokeStyle = gold + '66'; g.lineWidth = 2; g.strokeRect(12, 12, W - 24, H - 24); }
     return c;
   }
 
@@ -90,7 +107,7 @@
   const m = document.createElement('div'); m.className = 'fcm';
   m.innerHTML = `<div class="x">✕</div><div class="slot"></div><div class="row">
     ${tx ? `<a class="btn" target="_blank" href="https://explorer.solana.com/tx/${tx}?cluster=devnet" style="text-decoration:none">◆ PROOF</a>` : ''}
-    <button class="btn" id="fcDl">SAVE IMAGE</button><button class="btn main" id="fcX">POST ON X</button></div>`;
+    <button class="btn" id="fcDl">SAVE IMAGE</button>${rarity ? '<button class="btn" id="fcMint">MINT CARD</button>' : ''}<button class="btn main" id="fcX">POST ON X</button></div>`;
   document.body.appendChild(m);
   let canvas = null;
   const close = () => m.classList.remove('on');
@@ -104,6 +121,23 @@
     const text = `${win ? 'Won' : 'Lost'} a VENDETTA fight: ${me} vs ${opp} (${human ? 'human' : 'house AI'})${bet ? `, ${bet} SOL on the line` : ''}.${tx ? ' Proof: https://explorer.solana.com/tx/' + tx + '?cluster=devnet' : ''} ${location.origin}`;
     open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(text), '_blank');
     VD.toast('CARD SAVED', 'Attach the downloaded image to your post.', 'ok', 3500);
+  };
+  const mb = m.querySelector('#fcMint'), mkey = 'vd.minted:' + (tx || location.search);
+  const done = a => { mb.textContent = 'MINTED ✓'; mb.onclick = () => open(`https://explorer.solana.com/address/${a}?cluster=devnet`, '_blank'); };
+  if (mb && localStorage.getItem(mkey)) done(localStorage.getItem(mkey));
+  else if (mb) mb.onclick = async () => {
+    mb.disabled = true; mb.textContent = 'MINTING…';
+    try {
+      const chain = await import('./chain.js');
+      await chain.connect(true).catch(() => chain.connect(false));
+      const uri = `${location.origin}/api/card?` + new URLSearchParams({ f: me, vs: opp, r: rarity, s: String(bet), sc: (P.get('score') || '').replace(/\s/g, ''), m: mode, tx: tx || '' });
+      const r = await chain.mintCard(`VENDETTA · ${me} · ${rarity}`, uri);
+      localStorage.setItem(mkey, r.asset); done(r.asset);
+      VD.toast('CARD MINTED', `Your ${rarity} Fight Card is in your wallet.`, 'ok', 5000);
+    } catch (e) {
+      console.error(e); mb.disabled = false; mb.textContent = 'MINT CARD';
+      VD.toast('MINT CANCELLED', e.kind === 'nowallet' ? 'Connect a Solana wallet to mint.' : 'Nothing was charged. You can try again.', 'err', 5000);
+    }
   };
   window.__fightCard = () => fb.onclick();
 })();

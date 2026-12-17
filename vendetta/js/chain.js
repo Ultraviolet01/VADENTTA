@@ -322,3 +322,28 @@ export async function fighters(id) {
 }
 
 export const explorer = sig => `https://explorer.solana.com/tx/${sig}?cluster=${CFG.cluster}`;
+
+// ---------------- Fight Card mint (Metaplex Core, CreateV1 built by hand) ----------------
+const CORE = new PublicKey('CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d');
+const bstr = t => { const b = enc(t); const l = new Uint8Array(4); new DataView(l.buffer).setUint32(0, b.length, true); return [...l, ...b]; };
+/** Mint a Fight Card into the connected wallet. The wallet pays (~0.003 SOL rent + fee). Returns {sig, asset}. */
+export async function mintCard(name, uri) {
+  const me = walletKey(); if (!me) { const e = new Error('wallet'); e.kind = 'nowallet'; throw e; }
+  const asset = Keypair.generate(), k = (pubkey, w, s) => ({ pubkey, isWritable: w, isSigner: s });
+  const data = Uint8Array.from([0, 0, ...bstr(name.slice(0, 32)), ...bstr(uri), 0]);
+  const ix = new TransactionInstruction({ programId: CORE, data, keys: [
+    k(asset.publicKey, true, true), k(CORE, false, false), k(CORE, false, false), k(me, true, true),
+    k(CORE, false, false), k(CORE, false, false), k(sys, false, false), k(CORE, false, false)] });
+  const tx = new Transaction().add(ix);
+  tx.feePayer = me; tx.recentBlockhash = (await base.getLatestBlockhash('confirmed')).blockhash;
+  tx.partialSign(asset);
+  const signed = await wallet.signTransaction(tx);
+  const sig = await base.sendRawTransaction(signed.serialize());
+  for (let i = 0; i < 60; i++) {
+    const st = (await base.getSignatureStatuses([sig])).value[0];
+    if (st && st.err) throw new Error('Mint failed: ' + JSON.stringify(st.err));
+    if (st && /confirmed|finalized/.test(st.confirmationStatus || '')) return { sig, asset: asset.publicKey.toString() };
+    await new Promise(r => setTimeout(r, 700));
+  }
+  throw new Error('Mint not confirmed in time');
+}
