@@ -1,14 +1,40 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><title>VENDETTA — How to Play</title><link rel="stylesheet" href="vendetta.css"></head><body data-ember="#ff8a2a">
-<style>.wrap{position:fixed;top:13vh;left:0;right:0;z-index:5}.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:2vw;width:min(90vw,1300px);margin:5vh auto 0}
+<style>.wrap{position:fixed;top:13vh;bottom:0;left:0;right:0;z-index:5;overflow-y:auto;padding-bottom:6vh}.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:2vw;width:min(90vw,1300px);margin:5vh auto 0}
 .col{padding:26px 28px}.col h2{margin:0 0 16px;font-family:Cinzel;font-weight:900;font-size:24px;letter-spacing:.1em;color:var(--gold)}
 .row{display:flex;align-items:center;gap:14px;margin:10px 0;font-size:17px}.k{min-width:44px;height:40px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;background:#0b0908;border:1.5px solid var(--bronze);border-bottom-width:4px;border-radius:4px}
-.k.e{border-color:var(--ember);color:var(--ember)}.col p{opacity:.78;line-height:1.45;font-size:16px;margin:8px 0}</style>
+.k.e{border-color:var(--ember);color:var(--ember)}.col p{opacity:.78;line-height:1.45;font-size:16px;margin:8px 0}
+.sec{width:min(90vw,1300px);margin:5vh auto 0;font-family:Cinzel;font-weight:900;font-size:20px;letter-spacing:.3em;color:var(--ember)}
+.tbl{width:100%;border-collapse:collapse;font-size:16px}.tbl td{padding:9px 12px;border-bottom:1px solid #ffffff14}.tbl td:first-child{font-family:Cinzel;font-weight:900;letter-spacing:.12em;width:170px}
+.c1{color:#c9c1b2}.c2{color:#4ea3ff}.c3{color:#b36bff}.c4{color:#f5c84b}</style>
 <button class="vd-back" onclick="VD.go('Title_Screen_3D.html')">ESC · BACK</button>
-<div class="wrap"><h1 class="vd-h1">HOW TO PLAY</h1><div class="vd-sub">LEARN IT IN 30 SECONDS</div>
+<div class="wrap"><h1 class="vd-h1">HOW TO PLAY</h1><div class="vd-sub">EVERYTHING YOU NEED · SCROLL FOR MORE</div>
 <div class="grid">
  <div class="col vd-panel vd-cut"><h2>MOVE</h2><div class="row"><span class="k">A</span><span class="k">D</span>Walk back / forward</div><div class="row"><span class="k">SPACE</span>Dash roll (dodges attacks)</div><div class="row"><span class="k">L</span>Hold to block</div></div>
  <div class="col vd-panel vd-cut"><h2>ATTACK</h2><div class="row"><span class="k">J</span>Light attack</div><div class="row"><span class="k">U</span>Combo</div><div class="row"><span class="k">I</span>Thrust / cross</div><div class="row"><span class="k">K</span>Kick</div><div class="row"><span class="k">O</span>Heavy attack</div></div>
  <div class="col vd-panel vd-cut"><h2>POWERS</h2><div class="row"><span class="k e">Q</span>First power</div><div class="row"><span class="k e">E</span>Second power</div><div class="row"><span class="k e">F</span>Last Breath: under 30 HP, once per match. After you win, F seals the Vendetta</div><p>Powers recharge after use. Watch the ring around each icon in the corners of the fight screen.</p></div>
- <div class="col vd-panel vd-cut" style="grid-column:span 3"><h2>STAKES</h2><p><b>1.</b> Both players lock the same stake in an on-chain escrow. <b>2.</b> The fight result is settled on a MagicBlock Ephemeral Rollup. <b>3.</b> Win two rounds and the escrow pays the whole pot to you. If a match is abandoned, both stakes are refunded. Fighting the AI is always free.</p></div>
+ </div>
+<div class="sec">SPECIAL MOVES</div>
+<div class="grid">
+ <div class="col vd-panel vd-cut"><h2>LAST BREATH</h2><div class="row"><span class="k e">F</span>When you drop under 30 HP</div><p>A lunging strike for heavy damage, once per match. A toast tells you when it is ready. If it misses, you get it back.</p></div>
+ <div class="col vd-panel vd-cut"><h2>SEAL THE VENDETTA</h2><div class="row"><span class="k e">F</span>Right after the final KO</div><p>When you win the match, "SEAL THE VENDETTA" appears. Press F within about 2 seconds and your fighter finishes it with a signature strike: lightning, water burst or cross slash.</p></div>
+ <div class="col vd-panel vd-cut"><h2>UNTOUCHED</h2><p>Win the whole match without taking any damage. Chip damage through your block counts as damage; a hit absorbed by Siren's Water Shield does not. Seal an UNTOUCHED win for a Legendary card.</p></div>
+</div>
+<div class="sec">FIGHTERS</div>
+<div class="grid">
+ <div class="col vd-panel vd-cut"><h2>VIPER</h2><p>Desert assassin, twin daggers. Fast and close.</p><div class="row"><span class="k e">Q</span>Dust Blind: a blinded enemy misses most attacks</div><div class="row"><span class="k e">E</span>Blade Dash: dash through and slash</div></div>
+ <div class="col vd-panel vd-cut"><h2>HAVOC</h2><p>Lightning brute, bare-handed. Heavy hits.</p><div class="row"><span class="k e">Q</span>Lightning Strike: a blue ring marks the spot, move away to dodge</div><div class="row"><span class="k e">E</span>Stun Wave: stuns anyone close</div></div>
+ <div class="col vd-panel vd-cut"><h2>SIREN</h2><p>Water guardian with a spear. Long reach.</p><div class="row"><span class="k e">Q</span>Healing Wave: restores HP</div><div class="row"><span class="k e">E</span>Water Shield: absorbs incoming hits</div></div>
+</div>
+<div class="sec">MODES &amp; STAKES</div>
+<div class="grid">
+ <div class="col vd-panel vd-cut"><h2>FIGHT THE AI</h2><p>Free practice, no wallet needed. Or stake up to 1 SOL against the house: <b>win and get 1.5x back</b>, lose and get half your stake back.</p></div>
+ <div class="col vd-panel vd-cut"><h2>CHALLENGE A FRIEND</h2><p>Open a room and share its invite code. Your friend enters the code, you both lock the same stake, and you fight live. The winner takes the whole pot.</p></div>
+ <div class="col vd-panel vd-cut"><h2>FIND A MATCH</h2><p>Set the most you want to stake and we pair you with someone online. Timed rounds. The winner takes the pot.</p></div>
+ <div class="col vd-panel vd-cut" style="grid-column:span 3"><h2>HOW YOUR SOL IS SAFE</h2><p><b>1.</b> Stakes are locked in an on-chain escrow before the fight. <b>2.</b> Every move is logged live on a MagicBlock Ephemeral Rollup, with no wallet pop-ups during the fight. <b>3.</b> The winner is paid on Solana seconds after the KO. If a match is abandoned or the results disagree, stakes are refunded. Best of 3 rounds.</p></div>
+</div>
+<div class="sec">FIGHT CARDS</div>
+<div class="grid">
+ <div class="col vd-panel vd-cut" style="grid-column:span 3"><h2>YOUR WIN, YOUR CARD</h2><p>After every match, press <b>FIGHT CARD</b> on the result screen. Save the image or post it on X for free. After a win you can also <b>MINT CARD</b> to keep it in your wallet as a collectible you can trade (about 0.003 SOL, optional).</p>
+ <table class="tbl"><tr><td class="c1">COMMON</td><td>Win a match</td></tr><tr><td class="c2">RARE</td><td>Win a staked match</td></tr><tr><td class="c3">EPIC</td><td>Win UNTOUCHED, or win a match where you landed Last Breath</td></tr><tr><td class="c4">LEGENDARY</td><td>Seal the Vendetta after an UNTOUCHED win</td></tr></table></div>
 </div></div>
 <script src="vendetta.js"></script><script>addEventListener('keydown',e=>{if(e.key==='Escape')VD.go('Title_Screen_3D.html')})</script><script src="js/pcgate.js"></script><script src="js/audio.js"></script></body></html>
