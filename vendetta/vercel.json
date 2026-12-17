@@ -1,5 +1,5 @@
 {
-  "redirects": [{ "source": "/", "destination": "/Title_Screen_3D.html", "permanent": false }],
+  "redirects": [{ "source": "/", "destination": "/play.html", "permanent": false }],
   "headers": [
     {
       "source": "/(.*)\\.(glb|png|jpg|jpeg|mp3|webp)",

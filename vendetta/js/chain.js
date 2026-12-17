@@ -33,8 +33,12 @@ export const MV = { ATTACK: 0, HIT: 1, BLOCK: 2, POWER: 3, HEAL: 4 };
 export const STATUS = ['OPEN', 'LOCKED', 'DECIDED', 'DISPUTED', 'EXPIRED'];
 
 // ---------------- wallet ----------------
-function provider() {
-  return (window.phantom && window.phantom.solana) || window.solflare || window.backpack || (window.solana && window.solana.isPhantom ? window.solana : window.solana) || null;
+function provider(w = window) {
+  const p = (w.phantom && w.phantom.solana) || w.solflare || w.backpack || (w.solana && w.solana.isPhantom ? w.solana : w.solana) || null;
+  if (p) return p;
+  // Running inside play.html: the wallet extension injects into the top page, which is same-origin.
+  try { if (w.parent && w.parent !== w) return provider(w.parent); } catch (e) {}
+  return null;
 }
 let wallet = null;
 export function walletKey() { return wallet && wallet.publicKey ? new PublicKey(wallet.publicKey.toString()) : null; }
