@@ -48,6 +48,10 @@ export default async function handler(req, res) {
   res.setHeader('access-control-allow-origin', '*');
   res.setHeader('access-control-allow-headers', 'content-type');
   if (req.method === 'OPTIONS') return res.status(204).end();
+  if (req.method === 'GET') {   // health check: proves the Solana library loads on this deployment
+    try { if (!W) { W = await import('@solana/web3.js'); PROGRAM = new W.PublicKey(PROGRAM_ID); } return res.status(200).json({ ok: true, configured: !!process.env.REFEREE_KEY }); }
+    catch (e) { return res.status(500).json({ ok: false, error: e.code || e.message }); }
+  }
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST {id}' });
   try {
     if (!W) { W = await import('@solana/web3.js'); PROGRAM = new W.PublicKey(PROGRAM_ID); }
