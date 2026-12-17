@@ -47,10 +47,18 @@ export function walletKey() { return wallet && wallet.publicKey ? new PublicKey(
 export async function connect(silent = false) {
   const p = provider();
   if (!p) { const e = new Error('No Solana wallet found'); e.kind = 'nowallet'; throw e; }
+  // After the player chose DISCONNECT, don't silently reconnect until they connect again.
+  if (silent && localStorage.getItem('vd.noauto') === '1') { const e = new Error('disconnected'); e.kind = 'silent'; throw e; }
   try { await p.connect(silent ? { onlyIfTrusted: true } : undefined); }
   catch (e) { e.kind = silent ? 'silent' : 'rejected'; throw e; }
-  wallet = p; localStorage.setItem('vd.wallet', p.publicKey.toString());
+  wallet = p; localStorage.setItem('vd.wallet', p.publicKey.toString()); localStorage.removeItem('vd.noauto');
   return walletKey();
+}
+/** Disconnect the wallet from this site (and stop auto-reconnecting). */
+export async function disconnect() {
+  const p = wallet || provider();
+  wallet = null; localStorage.removeItem('vd.wallet'); localStorage.setItem('vd.noauto', '1');
+  try { p && p.disconnect && await p.disconnect(); } catch (e) {}
 }
 export async function balance(pk = walletKey()) { return pk ? (await base.getBalance(pk)) / LAMPORTS_PER_SOL : 0; }
 export const short = pk => { const s = pk.toString(); return s.slice(0, 4) + '…' + s.slice(-4); };

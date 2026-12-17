@@ -10,6 +10,31 @@ const $ = s => document.querySelector(s);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const cap = s => s[0] + s.slice(1).toLowerCase();
 
+
+// Wallet chip menu: once connected, clicking the address opens COPY ADDRESS / DISCONNECT.
+function walletMenu(chip, onConnect, onDisconnected) {
+  if (!document.getElementById('vdWm')) {
+    const st = document.createElement('style'); st.id = 'vdWm';
+    st.textContent = '.vd-wm{position:fixed;z-index:9998;display:none;flex-direction:column;min-width:200px;background:#0d0a08f2;border:1.5px solid #a8743a;box-shadow:0 14px 40px #000c;padding:6px}.vd-wm.on{display:flex}.vd-wm button{font:700 14px Rajdhani,sans-serif;letter-spacing:.18em;color:#f3e9dc;background:none;border:0;text-align:left;padding:11px 14px;cursor:pointer;transition:background .15s,color .15s}.vd-wm button:hover{background:#ff8a2a22;color:#ff8a2a}.vd-wm .dc{color:#ff6a4a}.vd-wm .dc:hover{background:#ff4a2a22;color:#ff8a6a}';
+    document.head.appendChild(st);
+  }
+  const m = document.createElement('div'); m.className = 'vd-wm';
+  m.innerHTML = '<button class="cp">COPY ADDRESS</button><button class="dc">DISCONNECT</button>';
+  document.body.appendChild(m);
+  const close = () => m.classList.remove('on');
+  chip.style.cursor = 'pointer';
+  chip.onclick = e => {
+    e.stopPropagation();
+    if (!chain.walletKey()) return onConnect();
+    const r = chip.getBoundingClientRect();
+    m.style.top = (r.bottom + 6) + 'px'; m.style.right = (innerWidth - r.right) + 'px';
+    m.classList.toggle('on');
+  };
+  m.querySelector('.cp').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(chain.walletKey().toString()); window.VD && VD.toast('ADDRESS COPIED', '', 'ok', 1500); close(); };
+  m.querySelector('.dc').onclick = async () => { close(); await chain.disconnect(); onDisconnected(); window.VD && VD.toast('WALLET DISCONNECTED', 'Connect again any time to stake.', 'info', 2500); };
+  addEventListener('click', close); addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+}
+
 async function connectAndShow(silent) {
   const pk = await chain.connect(silent);
   const bal = await chain.balance(pk).catch(() => 0);
@@ -38,6 +63,11 @@ if (page.startsWith('Title_Screen')) {
   };
   connectAndShow(true).then(w => { show(w); resume(); }).catch(() => {});
   addEventListener('connectWallet', () => connectAndShow(false).then(w => { show(w); resume(); }).catch(e => VD.error(chain.errKind(e))));
+  const wl = document.getElementById('wallet');
+  if (wl) walletMenu(wl, () => dispatchEvent(new CustomEvent('connectWallet')), () => {
+    wl.classList.remove('ok'); wl.textContent = 'CONNECT WALLET';
+    const n = document.getElementById('note'); if (n) n.textContent = 'Connect a wallet to stake SOL. Practice vs the AI is free.';
+  });
 }
 
 // ---------------- Room (friend) ----------------
@@ -89,8 +119,10 @@ if (page.startsWith('Stake_Screen')) {
   if (!chain.walletKey()) lock.textContent = 'CONNECT WALLET TO STAKE';
   const ensureWallet = async () => chain.walletKey() || (showWallet(await connectAndShow(false)), chain.walletKey());
   connectAndShow(true).then(showWallet).catch(() => {});
-  chip.style.cursor = 'pointer';
-  chip.onclick = () => connectAndShow(false).then(showWallet).catch(e => VD.error(chain.errKind(e)));
+  walletMenu(chip, () => connectAndShow(false).then(showWallet).catch(e => VD.error(chain.errKind(e))), () => {
+    chip.textContent = 'CONNECT WALLET'; chip.style.borderColor = ''; youLine.textContent = 'YOU · NOT CONNECTED';
+    if (!busy) lock.textContent = 'CONNECT WALLET TO STAKE';
+  });
 
   const fail = (e) => { console.error(e); busy = false; window.stakeError(chain.errKind(e)); };
   const setOpp = (f, pk) => {
