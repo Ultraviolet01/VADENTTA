@@ -10,6 +10,7 @@ export default function handler(req, res) {
   const stake = String(+q.s || 0), score = String(q.sc || '').replace(/[^0-9–-]/g, '').slice(0, 5);
   const mode = q.m === 'ai' ? 'House AI' : 'Human';
   const tx = /^[1-9A-HJ-NP-Za-km-z]{60,100}$/.test(q.tx || '') ? q.tx : '';
+  res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
   res.json({
     name: `VENDETTA · ${f} · ${r}`,
