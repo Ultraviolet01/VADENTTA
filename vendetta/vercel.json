@@ -1,9 +1,21 @@
 {
-  "redirects": [{ "source": "/", "destination": "/play.html", "permanent": false }],
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/play",
+      "permanent": false
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)\\.(glb|png|jpg|jpeg|mp3|webp)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
     }
-  ]
+  ],
+  "cleanUrls": true
 }
