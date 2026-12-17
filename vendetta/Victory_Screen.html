@@ -30,7 +30,7 @@ const winner=(P.get('w')||'VIPER').toUpperCase(),pot=+(P.get('pot')||0.2);
 document.getElementById('name').textContent=winner;const opp=(P.get('vs')||(winner==='HAVOC'?'VIPER':'HAVOC')).toUpperCase();document.getElementById('score').textContent='ROUNDS '+(P.get('score')||'2 – 0')+' · VS '+opp;
 const nm=winner[0]+winner.slice(1).toLowerCase(),im=document.getElementById('img');im.onerror=()=>{im.onerror=null;im.src='Portrait_'+nm+'.png'};im.src='Victory_'+nm+'.png';
 {const pay=document.querySelector('.pay'),tx=P.get('tx'),md=P.get('mode')||'ai';
-if((md==='ai'&&!(+P.get('bet')>0))||!pot){pay.innerHTML='<div class="l">PRACTICE WIN</div><div class="amt">NO STAKE</div>'}
+if(P.get('pending')&&+P.get('bet')>0){pay.innerHTML='<div class="l">STAKED '+(+P.get('bet'))+' SOL · PAYOUT PENDING</div><div class="amt">SETTLING</div><div class="tx"><span>Your stake is safe in escrow. Open the title screen with your wallet connected to finish the payout.</span></div>'}else if((md==='ai'&&!(+P.get('bet')>0))||!pot){pay.innerHTML='<div class="l">PRACTICE WIN</div><div class="amt">NO STAKE</div>'}
 else{if(P.get('refund')==='1')pay.querySelector('.l').textContent='STAKE RETURNED TO YOUR WALLET';
 if(!tx)pay.querySelector('.tx').innerHTML='<span>Settlement pending · your stake is safe in escrow</span>'}}
 if(P.get('tx'))document.getElementById('tx').href='https://explorer.solana.com/tx/'+P.get('tx')+'?cluster=devnet';
