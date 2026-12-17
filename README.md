@@ -106,14 +106,42 @@ The 322 `log_move` transactions equal the 185 (Siren) + 137 (Viper) moves the re
 
 ## Architecture
 
+**The pieces**
+
+```mermaid
+flowchart TB
+    P["Player<br/>browser and Phantom wallet"] --> G["Game<br/>vendetta-game.vercel.app"]
+    G -- "1. lock the stake" --> S["Solana devnet<br/>escrow program<br/>holds the stake and pays the winner"]
+    S -- "2. match handed over" --> R["MagicBlock rollup<br/>logs every move<br/>decides the result"]
+    G -- "3. every move" --> R
+    R -- "4. result returns" --> S
+    F["Referee<br/>/api/referee"] -- "5. approves the payout" --> S
 ```
-Browser (three.js game, no bundler)
-   │  wallet (Phantom) signs: stake, optional card mint
-   ├─► Solana devnet ── vendetta_escrow (Anchor): vault PDAs, house PDA, settle
-   │        ▲ delegate / commit+undelegate
-   └─► MagicBlock Ephemeral Rollup: log_move, sync (live fight state)
-Vercel functions:  /api/referee (pays staked AI wins)   /api/card (Fight Card metadata)
+
+**One staked fight, step by step**
+
+```mermaid
+sequenceDiagram
+    actor You
+    participant Game
+    participant Solana
+    participant Rollup as MagicBlock rollup
+    participant Referee
+
+    You->>Game: Pick a fighter and a stake
+    Game->>Solana: Lock stake, one wallet signature
+    Solana->>Rollup: Match handed to the rollup
+    loop Every swing, hit, block, power and heal
+        Game->>Rollup: One zero-fee transaction
+    end
+    Rollup->>Rollup: Program counts HP and rounds
+    Rollup->>Solana: First to 2 rounds, result returns to Solana
+    Game->>Referee: Settle this match
+    Referee->>Solana: Approve if the fight looks real
+    Solana->>You: Winner is paid
 ```
+
+Also in the system: `/api/card` serves the metadata for optional Fight Card mints (Metaplex Core, signed by your wallet).
 
 ## Repository layout
 
