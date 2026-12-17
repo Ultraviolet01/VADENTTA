@@ -131,7 +131,10 @@
       const chain = await import('./chain.js');
       await chain.connect(true).catch(() => chain.connect(false));
       const uri = `${location.origin}/api/card?` + new URLSearchParams({ f: me, vs: opp, r: rarity, s: String(bet), sc: (P.get('score') || '').replace(/\s/g, ''), m: mode, tx: tx || '' });
-      const r = await chain.mintCard(`VENDETTA · ${me} · ${rarity}`, uri);
+      const attrs = [['Rarity', rarity], ['Fighter', me], ['Opponent', opp], ['Opponent type', human ? 'Human' : 'House AI'], ['Stake (SOL)', String(bet)],
+        ['Rounds', (P.get('score') || '').replace(/\s/g, '')], ['Untouched', perfect ? 'Yes' : 'No'], ['Sealed', sealed ? 'Yes' : 'No'], ['Last Breath', lb ? 'Yes' : 'No']];
+      if (tx) attrs.push(['Settlement tx', tx]);
+      const r = await chain.mintCard(`VENDETTA · ${me} · ${rarity}`, uri, attrs);
       localStorage.setItem(mkey, r.asset); done(r.asset);
       VD.toast('CARD MINTED', `Your ${rarity} Fight Card is in your wallet.`, 'ok', 5000);
     } catch (e) {
