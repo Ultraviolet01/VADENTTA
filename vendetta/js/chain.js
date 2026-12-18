@@ -174,11 +174,30 @@ export async function sendTx(conn, instructions) {
   const e = new Error('Not confirmed in time'); e.sig = sig; throw e;
 }
 
+/** Same as sendTx but signed by the match's session key (a throwaway key funded when the stake was locked):
+ *  no wallet pop-up. Returns null if the session key can't pay, so callers fall back to the wallet. */
+async function sendTxSession(conn, id, instructions, minLamports) {
+  const kp = session(id);
+  if ((await base.getBalance(kp.publicKey).catch(() => 0)) < minLamports) return null;
+  const tx = new Transaction().add(...instructions);
+  tx.feePayer = kp.publicKey; tx.recentBlockhash = (await conn.getLatestBlockhash('confirmed')).blockhash;
+  tx.sign(kp);
+  const sig = await conn.sendRawTransaction(tx.serialize(), { skipPreflight: conn === er });
+  for (let i = 0; i < 90; i++) {
+    const st = (await conn.getSignatureStatuses([sig])).value[0];
+    if (st && st.err) { const e = new Error('Transaction failed: ' + JSON.stringify(st.err)); e.sig = sig; throw e; }
+    if (st && /confirmed|finalized/.test(st.confirmationStatus || '')) return sig;
+    await new Promise(r => setTimeout(r, 700));
+  }
+  const e = new Error('Not confirmed in time'); e.sig = sig; throw e;
+}
+
 const sys = SystemProgram.programId;
 
 // ---------------- session keys ----------------
-const SESSION_FUND = 2_000_000;   // 0.002 SOL so the rollup sees the session key as a real account
-const fundSession = (id, me) => SystemProgram.transfer({ fromPubkey: me, toPubkey: session(id).publicKey, lamports: SESSION_FUND });
+const SESSION_FUND = 2_000_000;   // AI matches: 0.002 SOL so the rollup sees the session key as a real account
+const SESSION_FUND_PVP = 9_000_000;   // duels: also pays for handing the match to the rollup and the final payout (no wallet pop-ups)
+const fundSession = (id, me, lamports = SESSION_FUND) => SystemProgram.transfer({ fromPubkey: me, toPubkey: session(id).publicKey, lamports });
 // A throwaway key per match signs the fight's moves on the rollup (zero fee), so the
 // wallet is asked once to lock the stake and never again during the fight.
 export function session(id) {
@@ -191,12 +210,12 @@ export function session(id) {
 export function createMatch(id, stakeSol, fighter) {
   const me = walletKey(), { game, vault } = matchPdas(id);
   const lamports = Math.round(stakeSol * LAMPORTS_PER_SOL);
-  return sendTx(base, [ix('create_match', [[me, 1, 1], [game, 0, 1], [vault, 0, 1], [sys, 0, 0]], [le64(id), le64(lamports), session(id).publicKey.toBytes()]), fundSession(id, me), memoIx(`vendetta:${id}:A:${fighter}`, me)]);
+  return sendTx(base, [ix('create_match', [[me, 1, 1], [game, 0, 1], [vault, 0, 1], [sys, 0, 0]], [le64(id), le64(lamports), session(id).publicKey.toBytes()]), fundSession(id, me, SESSION_FUND_PVP), memoIx(`vendetta:${id}:A:${fighter}`, me)]);
 }
 /** Guest: join with the same stake. */
 export function joinMatch(id, fighter) {
   const me = walletKey(), { game, vault } = matchPdas(id);
-  return sendTx(base, [ix('join_match', [[me, 1, 1], [game, 0, 1], [vault, 0, 1], [sys, 0, 0]], [session(id).publicKey.toBytes()]), fundSession(id, me), memoIx(`vendetta:${id}:B:${fighter}`, me)]);
+  return sendTx(base, [ix('join_match', [[me, 1, 1], [game, 0, 1], [vault, 0, 1], [sys, 0, 0]], [session(id).publicKey.toBytes()]), fundSession(id, me, SESSION_FUND_PVP), memoIx(`vendetta:${id}:B:${fighter}`, me)]);
 }
 
 // ---------------- AI matches (house-backed) ----------------
@@ -301,7 +320,10 @@ function delegateIx(id, me) {
   const meta = pda([enc('delegation-metadata'), game.toBytes()], CFG.delegation);
   return ix('delegate_match', [[me, 1, 0], [buffer, 0, 1], [record, 0, 1], [meta, 0, 1], [game, 0, 1], [CFG.program, 0, 0], [CFG.delegation, 0, 0], [sys, 0, 0], [CFG.validator, 0, 0]], [le64(id)]);
 }
-export function delegateMatch(id) { return sendTx(base, [delegateIx(id, walletKey())]); }
+export async function delegateMatch(id) {
+  const viaKey = await sendTxSession(base, id, [delegateIx(id, session(id).publicKey)], 6_000_000);
+  return viaKey || sendTx(base, [delegateIx(id, walletKey())]);
+}
 /** On the ER (zero fee): report the winner, 1 = host (A), 2 = guest (B). */
 export function reportResult(id, winner) {
   const me = walletKey(), { game } = matchPdas(id);
@@ -317,9 +339,10 @@ export function claimForfeit(id) {
   return sendTx(er, [ix('claim_forfeit', [[me, 1, 1], [game, 0, 1], [CFG.magicProgram, 0, 0], [CFG.magicContext, 0, 1]])]);
 }
 export const FORFEIT_WINDOW = 180;   // seconds; must match the program
-export function settle(id, m) {
+export async function settle(id, m) {
   const { game, vault } = matchPdas(id);
-  return sendTx(base, [ix('settle', [[m.playerA, 0, 1], [m.playerB, 0, 1], [game, 0, 1], [vault, 0, 1]])]);
+  const ixs = [ix('settle', [[m.playerA, 0, 1], [m.playerB, 0, 1], [game, 0, 1], [vault, 0, 1]])];
+  return (await sendTxSession(base, id, ixs, 100_000)) || sendTx(base, ixs);
 }
 
 /** Fighter each side picked, read back from the create/join memos. */
