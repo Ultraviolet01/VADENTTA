@@ -42,7 +42,7 @@ onProgress(f => HUD.loading(Math.min(.99, f)));
 // --- renderer / scene ---
 const canvas = document.getElementById('game');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .95;
 const scene = new THREE.Scene();
@@ -61,16 +61,16 @@ if (P.get('fx') !== 'low') {
 let slow = 0;
 // Adaptive quality: when frames run slow for a while, first lower the render resolution,
 // then turn bloom off, then lower resolution again, so the fight stays fluid. ?fx=high disables this.
-const QUALITY = [() => setRatio(Math.min(devicePixelRatio, 1.25)), () => setRatio(1),
-  () => { if (composer) { composer.dispose(); composer = null; } }, () => setRatio(.8)];
+const QUALITY = [() => setRatio(1), () => { if (composer) { composer.dispose(); composer = null; } },
+  () => setRatio(.8)];
 let qStep = 0;
 function setRatio(r) { renderer.setPixelRatio(r); resize(); }
 function draw(dt) {
   if (composer) { composer.passes[0].camera = arena.camera; composer.render(dt); }
   else renderer.render(scene, arena.camera);
   if (P.get('fx') === 'high' || qStep >= QUALITY.length) return;
-  slow = dt > 1 / 45 ? slow + dt : Math.max(0, slow - dt * .5);
-  if (slow > 2) { QUALITY[qStep++](); slow = 0; console.info('quality step', qStep); }
+  slow = dt > 1 / 40 ? slow + dt : Math.max(0, slow - dt * .5);
+  if (slow > .8) { QUALITY[qStep++](); slow = 0; console.info('quality step', qStep); }
 }
 
 function resize() {
@@ -301,6 +301,15 @@ async function boot() {
   fighters[0].reset(arena.spawn1.x); fighters[1].reset(arena.spawn2.x);
   fighters[0].face(fighters[1]); fighters[1].face(fighters[0]);
   HUD.loading(1);
+  // Warm up: compile every shader and run each effect once, far off-screen, so the first
+  // real hit / power never stalls the frame (that was the random "hang" mid-fight).
+  try {
+    const v = combat.vfx, far = new THREE.Vector3(900, 1, 0), w = 0xffffff;
+    v.shockwave(far, w, 2); v.slash(far, 1, w); v.dust(far, 1); v.flare(far, w, 2, .1); v.streaks(far, w, 6, 4, .1, 1);
+    v.arc(far, far.clone().add(new THREE.Vector3(2, 0, 0)), w, .1); v.shatter(far, w);
+    renderer.compile(scene, arena.camera);
+    if (composer) { composer.passes[0].camera = arena.camera; composer.render(.016); } else renderer.render(scene, arena.camera);
+  } catch (e) { console.warn('[warmup]', e); }
   game.onReady && game.onReady();
   let last = performance.now(), t = 0;
   // Capture mode (sessionStorage vd.capture=1): no real-time loop; a recorder calls __frame()
