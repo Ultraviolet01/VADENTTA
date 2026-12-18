@@ -47,12 +47,16 @@
 
   // Music: one looping <audio> at a time, started on the first user input (browser autoplay rules).
   let music = null, wantMusic = null;
+  const shellMusic = () => { try { return window.parent !== window && window.parent.__vdMusic; } catch (e) { return null; } };
   function setMusic(name, loop = true) {
     wantMusic = name && { name, loop };
+    const shell = shellMusic();
     if (music) { music.pause(); music = null; }
-    if (!name) return;
+    if (!name) { shell && shell.set(null); return; }
     manifest.then(m => {
-      if ((m && !m.has(name + '.mp3')) || !wantMusic || wantMusic.name !== name) return;
+      if ((m && !m.has(name + '.mp3')) || !wantMusic || wantMusic.name !== name) { if (shell && wantMusic && wantMusic.name === name) shell.set(null); return; }
+      // Inside the game shell (play.html) the shell owns the music, so it keeps playing across screens.
+      if (shell) { shell.set(DIR + 'sound/' + name + '.mp3', name, loop, muted ? 0 : musVol); return; }
       const a = new Audio(DIR + 'sound/' + name + '.mp3'); a.loop = loop; a.volume = muted ? 0 : musVol;
       a.onerror = () => { if (music === a) music = null; };
       music = a; a.play().catch(() => {});
@@ -61,12 +65,13 @@
   function unlock() {
     if (ctx && ctx.state === 'suspended') ctx.resume();
     if (music && music.paused && wantMusic) music.play().catch(() => {});
+    const sh = shellMusic(); if (sh) sh.resume();
   }
   addEventListener('pointerdown', unlock); addEventListener('keydown', unlock);
 
   function setMute(m) {
     muted = m; localStorage.setItem('vd.mute', m ? '1' : '0');
-    if (gain) gain.gain.value = m ? 0 : sfxVol; if (music) music.volume = m ? 0 : musVol;
+    if (gain) gain.gain.value = m ? 0 : sfxVol; if (music) music.volume = m ? 0 : musVol; const sh = shellMusic(); if (sh) sh.vol(m ? 0 : musVol);
     if (window.VD && VD.toast) VD.toast(m ? 'SOUND OFF' : 'SOUND ON', 'Press M to toggle', 'info', 1500);
     dispatchEvent(new Event('vd:mute'));
   }
@@ -74,7 +79,7 @@
 
   function setVolume(sfx, mus) {
     if (sfx != null) { sfxVol = sfx; localStorage.setItem('vd.sfx', sfx); if (gain && !muted) gain.gain.value = sfx; }
-    if (mus != null) { musVol = mus; localStorage.setItem('vd.music', mus); if (music && !muted) music.volume = mus; }
+    if (mus != null) { musVol = mus; localStorage.setItem('vd.music', mus); if (music && !muted) music.volume = mus; const sh = shellMusic(); if (sh && !muted) sh.vol(mus); }
   }
 
   // Menu UI sounds on buttons, cards and links (delegated, no screen changes needed).
@@ -131,4 +136,5 @@
   if (/Victory_Screen/.test(page)) setMusic('victory_sting', false);
   else if (/Defeat_Screen/.test(page)) setMusic('defeat_sting', false);
   else if (!/Fight_HUD/.test(page)) setMusic('main_theme');
+  else setMusic(null);   // the fight sets its own arena music; this stops the menu theme carried over by the shell
 })();

@@ -17,6 +17,18 @@ iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#050404
   f.addEventListener('load', () => { try { f.contentWindow.focus(); } catch (e) {} });
   addEventListener('focus', () => { try { f.contentWindow.focus(); } catch (e) {} });
   const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  // Music lives here so it does not restart when a screen loads.
+  let ma = null, mName = null;
+  window.__vdMusic = {
+    set(url, name, loop, vol) {
+      if (!url) { if (ma) { ma.pause(); ma = null; mName = null; } return; }
+      if (ma && mName === name && !ma.ended) { ma.volume = vol; if (ma.paused && loop) ma.play().catch(() => {}); return; }
+      if (ma) ma.pause();
+      ma = new Audio(url); mName = name; ma.loop = loop; ma.volume = vol; ma.play().catch(() => {});
+    },
+    vol(v) { if (ma) ma.volume = v; },
+    resume() { if (ma && ma.paused && !ma.ended) ma.play().catch(() => {}); }
+  };
   window.__vdShell = true;
   window.__vdIsFs = isFs;
   window.__vdFsToggle = () => {
