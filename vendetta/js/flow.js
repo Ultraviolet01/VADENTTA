@@ -204,7 +204,7 @@ if (page.startsWith('Stake_Screen')) {
     // ---- Find a Match: the open public matches on-chain are the queue ----
     oppLine.textContent = 'OPPONENT · SEARCHING';
     st.textContent = 'Choose your max stake · you are paired at that stake or the closest one below it';
-    document.querySelector('.esc').textContent = 'Your stake is a maximum: if someone is waiting at a lower stake you fight them at theirs. Stakes are held in an on-chain escrow; the winner takes the pot. Leave mid-fight and you forfeit.';
+    document.querySelector('.esc').textContent = 'Your stake is a maximum: if someone is waiting at a lower stake you fight them at theirs. Stakes are held in an on-chain escrow; the chain decides the winner and they take the pot. Go silent for 15 s mid-fight and you forfeit.';
     const amtBtns = [...document.querySelectorAll('#amt button')], base = amtBtns.map(b => b.textContent);
     const counts = async () => {
       const open = await chain.openPublicMatches(null, chain.walletKey()).catch(() => null); if (!open) return;
