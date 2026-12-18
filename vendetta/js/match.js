@@ -10,7 +10,7 @@ export class Match {
     this.onEvent = () => {};   // (type, data) for sound: 'round' | 'fight' | 'ko' | 'time' | 'end'
   }
 
-  start() { this.nextRound(); }
+  start() { this.begun = true; this.nextRound(); }
 
   nextRound() {
     const g = this.g, [a, b] = g.fighters;
@@ -25,6 +25,7 @@ export class Match {
 
   step(dt) {
     const g = this.g, [a, b] = g.fighters;
+    if (!this.begun) { g.simulate(dt); return; }   // still waiting for the opponent: don't run the intro / fight early
     this.t += dt;
     if (this.state === 'intro' && this.t > 1.5) { this.state = 'fight'; this.t = 0; g.fighting = true; this.onEvent('fight'); }
     g.simulate(dt);
