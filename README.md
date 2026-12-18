@@ -6,15 +6,15 @@ Built for the **MagicBlock "Solana Blitz v11" hackathon** (deadline December 22,
 
 **Play:** https://vendetta-game.vercel.app (desktop browser, keyboard) · **Network:** Solana devnet (test SOL)
 
-> **In every staked fight, every game event (swing, hit, block, power, heal) is sent as its own transaction to a MagicBlock Ephemeral Rollup, and the program on the rollup decides the result.** Free fights are practice and send nothing to the chain. The proof for a real fight is below, with a script anyone can run: [Evidence](#evidence).
+> **The MagicBlock Ephemeral Rollup decides who wins every staked fight, with no result reports from the players.** In every staked fight, every game event (swing, hit, block, power, heal) is sent as its own transaction to a MagicBlock Ephemeral Rollup, and the program on the rollup decides the result.** Free fights are practice and send nothing to the chain. The proof for a real fight is below, with a script anyone can run: [Evidence](#evidence).
 
 ## What it does
 
 | Mode | Stake | How it settles |
 |---|---|---|
-| Fight the AI | Free, or up to 1 SOL against the house | Staked: the rollup decides the win from the move log, a referee pays 1.5x. A loss returns half. |
-| Challenge a friend | Equal stakes (0.05 / 0.1 / 0.25 / 0.5 SOL, or any custom amount from 0.01 SOL), room code | The program decides the winner from the rollup move log and pays the pot. |
-| Find a match | Equal stakes, open queue, timed rounds | Same escrow and same on-chain decision as a friend match. |
+| Fight the AI | Free, or up to 1 SOL against the house | Staked: the MagicBlock rollup decides the win from the move log, a referee pays 1.5x. A loss returns half. |
+| Challenge a friend | Equal stakes (0.05 / 0.1 / 0.25 / 0.5 SOL, or any custom amount from 0.01 SOL), room code | The MagicBlock rollup decides the winner (the program runs there and counts every logged move); the pot is paid on Solana. |
+| Find a match | Equal stakes, open queue, timed rounds | Same escrow; the MagicBlock rollup decides the winner, as in a friend match. |
 
 Staked fights stream **every swing, hit, block, power and heal** to the rollup as its own zero-fee transaction (signed by a throwaway per-match session key, so no wallet pop-ups mid-fight: **one wallet signature per match, the stake**, and delegation, moves, result and payout are all signed by the session key). The program on the rollup tracks HP and rounds itself. Free fights do not touch the chain.
 
@@ -176,7 +176,7 @@ REFEREE_KEY_FILE=referee.json REFEREE_JS=../vendetta/api/referee.js node tests/a
 
 ## Trust model and limits
 - **AI matches:** the rollup program decides the winner from the logged moves, and the referee only approves it if the fight looks real (minimum rounds, damage and move counts). A rejected win is paid as a loss.
-- **PvP matches (friend and matchmaking):** the program decides the winner itself from the rollup move log, exactly like AI matches (first to 2 rounds). No result reports are needed, so there is nothing to lie about. Each side's logged damage is capped at 40 per second of fight, so a client cannot forge a win by spamming hits.
+- **PvP matches (friend and matchmaking):** the MagicBlock rollup decides the winner: the escrow program running on the rollup counts the rollup's own move log, exactly like AI matches (first to 2 rounds). No result reports are needed, so there is nothing to lie about. Each side's logged damage is capped at 40 per second of fight, so a client cannot forge a win by spamming hits.
 - **Disconnects and leaving:** if a side sends no sync packet for 15 seconds mid-fight, `claim_silence` (anyone may call it) awards the match to the live side, which takes the pot. A dropped connection, a closed tab and a switched-away tab all look the same to the program, and the player who goes silent loses their stake. There is no reconnect window by design: it would let a losing player stall or dodge a loss. In AI matches, leaving counts as a loss (half back).
 - **Fallback path:** the older two-report flow (`report_result`, `claim_forfeit` after 3 minutes, `expire_match` refund after 30 minutes) still exists. The client only uses it if the move log has not decided the match within about 12 seconds. Reports are signed by the match's session key as well.
 - **Known limit:** the chain trusts each attacker's own client for the hits it logs, bounded by the damage-rate cap. A modified client could still log up to the cap. If the two clients' simulations drift apart, the chain's decision wins and the result screen follows it.
