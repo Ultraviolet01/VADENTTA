@@ -1,23 +1,33 @@
 // Simple AI opponent. Same interface as KeyboardController: writes fighter.ctrl.
 // Decides every `react` seconds: approach, poke, block when attacked, dodge
 // lightning, use powers off cooldown. Difficulty = reaction time + block/dodge odds.
+// react: seconds between decisions · block/dodge: odds when threatened · aggr: odds to attack when in reach
+// punish: odds to strike back the moment the player's attack ends (whiff or recovery)
+// chain: odds to follow an attack straight away with another · power: odds to use a ready power
 const LEVELS = {
-  easy: { react: .45, block: .25, dodge: .3, aggr: .45 },
-  normal: { react: .28, block: .5, dodge: .6, aggr: .6 },
-  hard: { react: .16, block: .72, dodge: .85, aggr: .75 },
+  easy:   { react: .55, block: .15, dodge: .2,  aggr: .35, punish: 0,   chain: 0,   power: .15 },
+  normal: { react: .3,  block: .45, dodge: .55, aggr: .6,  punish: .25, chain: .15, power: .35 },
+  hard:   { react: .12, block: .78, dodge: .92, aggr: .88, punish: .75, chain: .45, power: .6 },
 };
 
 export class AIController {
   constructor(me, opp, combat, level = 'normal') {
     this.me = me; this.opp = opp; this.combat = combat; this.L = LEVELS[level] || LEVELS.normal;
-    this.wait = .6; this.plan = {}; this.holdT = 0;
+    this.wait = .6; this.plan = {}; this.holdT = 0; this.prevOpp = 'idle';
   }
 
-  consumed() { this.plan.attack = this.plan.power = null; this.plan.dash = false; }
+  consumed() {
+    const hadAttack = !!this.plan.attack;
+    this.plan.attack = this.plan.power = null; this.plan.dash = false;
+    if (hadAttack && Math.random() < this.L.chain) this.wait = Math.min(this.wait, .07);   // chain into the next strike
+  }
 
   update(dt) {
     const me = this.me, opp = this.opp, L = this.L, c = me.ctrl;
     this.wait -= dt; this.holdT -= dt;
+    // punish: the player's attack just ended while we are in reach, so answer straight away
+    if (this.prevOpp === 'attack' && opp.state !== 'attack' && Math.abs(opp.x - me.x) < 2.6 && Math.random() < L.punish) { this.wait = Math.min(this.wait, .05); this.plan.block = false; this.holdT = 0; this.punish = true; }
+    this.prevOpp = opp.state;
     if (this.wait <= 0 && me.canAct()) { this.wait = L.react * (.7 + Math.random() * .6); this.decide(); }
     if (this.holdT <= 0) { this.plan.block = false; this.plan.left = this.plan.right = false; }
     Object.assign(c, { left: !!this.plan.left, right: !!this.plan.right, block: !!this.plan.block,
@@ -53,7 +63,7 @@ export class AIController {
     // 3. powers
     const ready = k => P[k] && me.cd[k] <= 0;
     for (const k of ['q', 'e']) {
-      if (!ready(k) || Math.random() > .35) continue;
+      if (!ready(k) || Math.random() > L.power) continue;
       const id = P[k].id;
       if ((id === 'dustBlind' && dist < 3.8) || (id === 'bladeDash' && dist > 1.8 && dist < 5) ||
           (id === 'lightning' && opp.state !== 'dash') || (id === 'stunWave' && dist < 2.1) ||
@@ -62,7 +72,8 @@ export class AIController {
 
     // 4. attack if something reaches, else approach
     const moves = Object.entries(me.def.moves).filter(([, m]) => m.reach + m.lunge * .9 + .3 >= dist);
-    if (moves.length && Math.random() < L.aggr) {
+    if (moves.length && (this.punish || Math.random() < L.aggr)) {
+      this.punish = false;
       const heavyOk = opp.state === 'hit' || opp.state === 'stun' || opp.blindT > 0;
       const pool = moves.filter(([, m]) => heavyOk || !m.heavy);
       const [key] = (pool.length ? pool : moves)[Math.floor(Math.random() * (pool.length || moves.length))];
