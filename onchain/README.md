@@ -1,6 +1,6 @@
 # VENDETTA escrow (Anchor + MagicBlock Ephemeral Rollups)
 
-Devnet program: `9YBq4y5hFYWLPG3vJXuLYkDbdAo5ziomfF7w36sd18F7` (v2, with forfeits; upgrade authority = deploy wallet `5HjUuaf8KTDnNQdwtLg6eRzfseit8qV8jHtSV3oLtiDJ`)
+Devnet program: `9YBq4y5hFYWLPG3vJXuLYkDbdAo5ziomfF7w36sd18F7` (v2, with forfeits; result reports may be signed by the match session key; upgrade authority = deploy wallet `5HjUuaf8KTDnNQdwtLg6eRzfseit8qV8jHtSV3oLtiDJ`)
 
 Old v1 program (no forfeits, retired): `GQZs1UdAi8vFVURBAHmafteLG9SFs4LS3BqwPt7xncih` (authority `9yb5ZJfnnikTpiKJhFMQbXahCqSKukts9ew7qCpUAi97`)
 

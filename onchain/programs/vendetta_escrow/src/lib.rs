@@ -122,10 +122,12 @@ pub mod vendetta_escrow {
         {
             let m = &mut ctx.accounts.game;
             require!(m.status == Status::Locked as u8, VdError::BadStatus);
-            if key == m.player_a {
+            // a player may report with their wallet or with the match's session key
+            // (so no wallet pop-up is needed once the fight is over)
+            if key == m.player_a || key == m.session_a {
                 require!(m.report_a == 0, VdError::AlreadyReported);
                 m.report_a = winner;
-            } else if key == m.player_b {
+            } else if key == m.player_b || key == m.session_b {
                 require!(m.report_b == 0, VdError::AlreadyReported);
                 m.report_b = winner;
             } else {

@@ -325,18 +325,19 @@ export async function delegateMatch(id) {
   return viaKey || sendTx(base, [delegateIx(id, walletKey())]);
 }
 /** On the ER (zero fee): report the winner, 1 = host (A), 2 = guest (B). */
-export function reportResult(id, winner) {
-  const me = walletKey(), { game } = matchPdas(id);
-  return sendTx(er, [ix('report_result', [[me, 1, 1], [game, 0, 1], [CFG.magicProgram, 0, 0], [CFG.magicContext, 0, 1]], [[winner]])]);
+export async function reportResult(id, winner) {
+  const mk = me => ix('report_result', [[me, 1, 1], [matchPdas(id).game, 0, 1], [CFG.magicProgram, 0, 0], [CFG.magicContext, 0, 1]], [[winner]]);
+  // signed by the match's session key (accepted by the program for its player): no wallet pop-up
+  return (await sendTxSession(er, id, [mk(session(id).publicKey)], 100_000)) || sendTx(er, [mk(walletKey())]);
 }
-export function expireMatch(id) {
-  const me = walletKey(), { game } = matchPdas(id);
-  return sendTx(er, [ix('expire_match', [[me, 1, 1], [game, 0, 1], [CFG.magicProgram, 0, 0], [CFG.magicContext, 0, 1]])]);
+export async function expireMatch(id) {
+  const mk = me => ix('expire_match', [[me, 1, 1], [matchPdas(id).game, 0, 1], [CFG.magicProgram, 0, 0], [CFG.magicContext, 0, 1]]);
+  return (await sendTxSession(er, id, [mk(session(id).publicKey)], 100_000)) || sendTx(er, [mk(walletKey())]);
 }
 /** On the ER: the opponent left (one report, silent past the forfeit window). Anyone may call. */
-export function claimForfeit(id) {
-  const me = walletKey(), { game } = matchPdas(id);
-  return sendTx(er, [ix('claim_forfeit', [[me, 1, 1], [game, 0, 1], [CFG.magicProgram, 0, 0], [CFG.magicContext, 0, 1]])]);
+export async function claimForfeit(id) {
+  const mk = me => ix('claim_forfeit', [[me, 1, 1], [matchPdas(id).game, 0, 1], [CFG.magicProgram, 0, 0], [CFG.magicContext, 0, 1]]);
+  return (await sendTxSession(er, id, [mk(session(id).publicKey)], 100_000)) || sendTx(er, [mk(walletKey())]);
 }
 export const FORFEIT_WINDOW = 180;   // seconds; must match the program
 export async function settle(id, m) {
