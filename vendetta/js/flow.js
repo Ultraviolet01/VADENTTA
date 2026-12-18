@@ -72,7 +72,8 @@ if (page.startsWith('Title_Screen')) {
 
 // ---------------- Room (friend) ----------------
 if (page.startsWith('Room_Screen')) {
-  let created = null;
+  // The page script makes the code before this module loads, so read it from the page (the event can be missed).
+  let created = [...document.querySelectorAll('#code span')].map(x => x.textContent).join('') || null;
   addEventListener('roomCreated', e => { created = e.detail; });
   // Hosting: rooms live on-chain, so the host picks a fighter and locks the stake first;
   // the friend joins with the code on the stake screen. Hosting starts on the first
@@ -80,8 +81,8 @@ if (page.startsWith('Room_Screen')) {
   $('#copy').addEventListener('click', () => {
     if (!created) return;
     setRoom({ code: created, role: 'host' });
-    $('#wait').textContent = 'ROOM ' + created + ' READY · CHOOSE YOUR FIGHTER';
-    setTimeout(() => VD.go('Character_Select_3D.html?mode=friend'), 1600);
+    $('#wait').textContent = 'ROOM ' + created + ' CREATED · CHOOSE YOUR FIGHTER';
+    setTimeout(() => VD.go('Character_Select_3D.html?mode=friend'), 700);
   });
   addEventListener('roomJoin', async e => {
     const code = e.detail;
@@ -269,6 +270,12 @@ if (page.startsWith('Stake_Screen')) {
     const id = chain.codeToId(r.code);
     if (r.role === 'host') {
       st.textContent = 'Room ' + r.code + ' · choose a stake and lock it';
+      if (!document.getElementById('vdCode')) {
+        const c = document.createElement('button'); c.id = 'vdCode'; c.className = 'vd-btn'; c.style.cssText = 'position:fixed;top:calc(4.5vh + 78px);left:auto;right:3vw;z-index:60;font-size:14px;padding:8px 16px';
+        c.innerHTML = 'ROOM CODE · <b style="color:#f5c84b;letter-spacing:.3em">' + r.code + '</b> · COPY';
+        c.onclick = () => { navigator.clipboard && navigator.clipboard.writeText(r.code); c.blur(); window.VD && VD.toast('CODE COPIED', r.code + ' is on your clipboard. Send it to your friend.', 'ok', 2500); };
+        document.body.appendChild(c);
+      }
       chain.fetchMatch(id).then(async m => {   // resume after a reload
         if (m && !m.delegated) { lockAmount(m.stakeSol); lock.textContent = 'LOCKED'; busy = true; waitForGuest(id); }
       }).catch(() => {});
