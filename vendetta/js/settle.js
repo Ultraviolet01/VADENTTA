@@ -41,7 +41,17 @@ export async function finishMatch(id, winner, status = () => {}) {
     if (!em) throw new Error('The rollup did not load the match');
     const me = chain.walletKey();
     const mine = me.equals(em.playerA) ? 'reportA' : me.equals(em.playerB) ? 'reportB' : null;
-    if (winner && mine && !em[mine] && em.statusName === 'LOCKED') {
+    // the program decides from the move log: give it a moment before falling back to a report
+    for (let i = 0; i < 8; i++) {
+      const cur = await chain.fetchMatch(id).catch(() => null);
+      if (!cur || !cur.delegated) break;
+      const e = await chain.fetchMatch(id, chain.er).catch(() => null);
+      if (!e || e.statusName !== 'LOCKED') break;
+      status('The rollup is deciding the match…'); await sleep(1500);
+    }
+    const emNow = await chain.fetchMatch(id, chain.er).catch(() => null);   // gone = the program already decided
+    if (emNow) em = emNow;
+    if (emNow && winner && mine && !em[mine] && em.statusName === 'LOCKED') {
       status('Signing your result on the rollup (no fee)…');
       await chain.reportResult(id, winner);
     }

@@ -33,7 +33,7 @@ export function startNet(game, id, side) {
   const [me, opp] = game.fighters, local = game.controllers[0], remote = new RemoteController(opp);
   game.controllers[1] = remote;
   const host = side === 1;
-  let evSeq = 0, evCode = 0, lastBuf = null, lastDash = false, started = false, lastSent = '', lastAt = 0, seen = null, oppSeen = 0;
+  let lastClaim = 0, evSeq = 0, evCode = 0, lastBuf = null, lastDash = false, started = false, lastSent = '', lastAt = 0, seen = null, oppSeen = 0;
   // capture this player's discrete intents (attacks, powers, dash) as numbered events
   const upd = local.update.bind(local);
   local.update = dt => {
@@ -88,9 +88,23 @@ export function startNet(game, id, side) {
       if (Math.abs(d) > 1.5) opp.x = opp.netX; else if (Math.abs(d) > .04) opp.x += d * Math.min(1, dt * 8);
     }
     send(false);
-    if (game.fighting && oppSeen && performance.now() - oppSeen > 8000 && !game.netLost) { game.netLost = true; VD.toast('OPPONENT CONNECTION', 'No signal from your opponent for 8 s. If they left, you win by forfeit.', 'err', 8000); }
+    if (game.fighting && oppSeen && performance.now() - oppSeen > 8000 && !game.netLost) { game.netLost = true; VD.toast('OPPONENT CONNECTION', 'No signal from your opponent for 8 s. After 15 s without a signal they forfeit the match.', 'err', 8000); }
+    // 15 s of silence: ask the program to award the match to the side that is still here
+    if (game.fighting && oppSeen && performance.now() - oppSeen > 17000 && performance.now() - lastClaim > 4000) { lastClaim = performance.now(); chain.claimSilence(id).catch(() => {}); }
   };
   // before the match starts, keep announcing "in arena"
   const hello = setInterval(() => { if (started) return clearInterval(hello); send(true); }, 400);
-  return { ready, stop, stats: chain.syncStats };
+  // The program decides the match from the move log (or from a side going silent). When it
+  // does, the match leaves the rollup: watch for that and end the fight in the chain's favour.
+  let over = false;
+  const watch = setInterval(async () => {
+    if (over || !started || game.match.state === 'done') return;
+    const em = await chain.fetchMatch(id, chain.er).catch(() => undefined);
+    if (em && em.statusName === 'LOCKED') return;
+    const bm = await chain.fetchMatch(id).catch(() => null);
+    if (!bm || bm.statusName !== 'DECIDED' || !(bm.winner === 1 || bm.winner === 2)) return;
+    over = true; clearInterval(watch);
+    game.match.forceEnd(bm.winner === side);
+  }, 2500);
+  return { ready, stop: () => { clearInterval(watch); stop(); }, stats: chain.syncStats };
 }

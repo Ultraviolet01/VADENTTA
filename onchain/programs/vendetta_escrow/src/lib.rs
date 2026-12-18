@@ -3,7 +3,11 @@
 //! and the program commits + undelegates the match back to Solana. `settle` then pays the
 //! pot to the winner from the vault, or refunds both stakes if the reports disagree.
 //!
-//! Trust model (MVP): the fight runs in the clients, so the winner is decided by the two
+//! v5: PvP winners are decided by the program from the rollup move log (like AI matches), with a
+//! per-second damage cap, and `claim_silence` awards the match to the live side when the other
+//! has sent nothing for 15 s. The report/forfeit path below remains as a fallback.
+//!
+//! Fallback trust model: the fight runs in the clients, so the winner is decided by the two
 //! players' reports. Matching reports pay the winner; mismatched reports refund both.
 //! Leaving costs your stake: once one player has reported, the other has FORFEIT_WINDOW
 //! to report too; after that anyone can `claim_forfeit` and the single report decides the
@@ -25,6 +29,8 @@ pub const FORFEIT_WINDOW: i64 = 60 * 3; // after the first report, the silent pl
 pub const HOUSE_SEED: &[u8] = b"house";
 pub const AI_MAX_STAKE: u64 = 1_000_000_000; // 1 SOL against the AI (for now)
 pub const REFEREE_WINDOW: i64 = 60 * 60 * 24; // referee silent this long after an AI decision -> full refund
+pub const SILENCE_WINDOW: i64 = 15; // PvP: a side silent this long mid-fight forfeits (claim_silence)
+pub const MAX_DPS: u32 = 40; // PvP: plausibility cap on damage a side can log per second of fight
 pub const HP: u8 = 100;
 pub const ROUNDS_TO_WIN: u8 = 2;
 pub const MAX_HIT: u8 = 40; // no single move deals more
@@ -160,6 +166,35 @@ pub mod vendetta_escrow {
         Ok(())
     }
 
+    /// Ephemeral Rollup: a PvP side has gone silent (no sync packets) for SILENCE_WINDOW
+    /// while the other is live. The live side wins. Anyone may call.
+    pub fn claim_silence(ctx: Context<ReportResult>) -> Result<()> {
+        {
+            let m = &mut ctx.accounts.game;
+            require!(m.status == Status::Locked as u8, VdError::BadStatus);
+            require!(m.mode == MODE_PVP, VdError::WrongMode);
+            let last_a = i64::from_le_bytes(m.box_a[16..24].try_into().unwrap());
+            let last_b = i64::from_le_bytes(m.box_b[16..24].try_into().unwrap());
+            require!(last_a > 0 && last_b > 0, VdError::TooEarly);   // both have been in the arena
+            let now = Clock::get()?.unix_timestamp;
+            let (sa, sb) = (now - last_a > SILENCE_WINDOW, now - last_b > SILENCE_WINDOW);
+            require!(sa != sb, VdError::TooEarly);   // exactly one side is silent
+            m.winner = if sa { 2 } else { 1 };
+            m.status = Status::Decided as u8;
+            m.decided_at = now;
+            emit!(MatchEvent { match_id: m.match_id, kind: 5 });
+        }
+        ctx.accounts.game.exit(&crate::ID)?;
+        MagicIntentBundleBuilder::new(
+            ctx.accounts.payer.to_account_info(),
+            ctx.accounts.magic_context.to_account_info(),
+            ctx.accounts.magic_program.to_account_info(),
+        )
+        .commit_and_undelegate(&[ctx.accounts.game.to_account_info()])
+        .build_and_invoke()?;
+        Ok(())
+    }
+
     /// Ephemeral Rollup: after the fight window, either player can send an unfinished
     /// match back to Solana marked Expired (both stakes then refunded by `settle`).
     pub fn expire_match(ctx: Context<ReportResult>) -> Result<()> {
@@ -253,11 +288,19 @@ pub mod vendetta_escrow {
             require!(side != 0, VdError::NotAPlayer);
             // PvP: each player logs only their own actions. AI: player A logs both sides.
             require!(side == actor || (m.mode == MODE_AI && side == 1), VdError::NotAPlayer);
+            let now = Clock::get()?.unix_timestamp;
+            if m.decided_at == 0 { m.decided_at = now; }   // until the match is decided this holds the fight's start time
             m.log_hash = m.log_hash.wrapping_mul(0x100000001b3) ^ (((actor as u64) << 16) | ((kind as u64) << 8) | value as u64);
             if actor == 1 { m.moves_a = m.moves_a.saturating_add(1) } else { m.moves_b = m.moves_b.saturating_add(1) }
             match kind {
                 MV_HIT | MV_BLOCK => {
                     require!(value <= MAX_HIT, VdError::BadMove);
+                    if m.mode == MODE_PVP {
+                        // a client cannot log more damage than a real fight allows
+                        let so_far = if actor == 1 { m.dmg_a } else { m.dmg_b };
+                        let budget = MAX_HIT as u32 + MAX_DPS * (now - m.decided_at).max(0) as u32;
+                        require!(so_far + value as u32 <= budget, VdError::BadMove);
+                    }
                     if actor == 1 { m.dmg_a = m.dmg_a.saturating_add(value as u32); m.hp_b = m.hp_b.saturating_sub(value); }
                     else { m.dmg_b = m.dmg_b.saturating_add(value as u32); m.hp_a = m.hp_a.saturating_sub(value); }
                     if m.hp_a == 0 || m.hp_b == 0 {
@@ -271,7 +314,7 @@ pub mod vendetta_escrow {
                 }
                 _ => {}
             }
-            decided = m.mode == MODE_AI && (m.rounds_a >= ROUNDS_TO_WIN || m.rounds_b >= ROUNDS_TO_WIN);
+            decided = m.rounds_a >= ROUNDS_TO_WIN || m.rounds_b >= ROUNDS_TO_WIN;   // AI and PvP: the move log decides
             if decided {
                 m.winner = if m.rounds_a >= ROUNDS_TO_WIN { 1 } else { 2 };
                 m.status = Status::Decided as u8;
@@ -300,10 +343,16 @@ pub mod vendetta_escrow {
         require!(m.status == Status::Locked as u8, VdError::BadStatus);
         require!(m.mode == MODE_PVP, VdError::WrongMode);
         let k = ctx.accounts.signer.key();
+        // the program stamps bytes 16..24 of the sender's box with the rollup clock (the client
+        // only uses bytes 0..10), so `claim_silence` can tell when a side last spoke
+        let now = Clock::get()?.unix_timestamp.to_le_bytes();
+        let mut data = data; data[16..24].copy_from_slice(&now);
         if k == m.session_a || k == m.player_a {
-            if seq > m.seq_a { m.seq_a = seq; m.box_a = data; }
+            if seq > m.seq_a { m.seq_a = seq; }
+            m.box_a = data;
         } else if k == m.session_b || k == m.player_b {
-            if seq > m.seq_b { m.seq_b = seq; m.box_b = data; }
+            if seq > m.seq_b { m.seq_b = seq; }
+            m.box_b = data;
         } else {
             return err!(VdError::NotAPlayer);
         }

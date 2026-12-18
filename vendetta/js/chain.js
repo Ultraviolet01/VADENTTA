@@ -25,7 +25,7 @@ const DISC = {
   create_match: [107, 2, 184, 145, 70, 142, 17, 165], join_match: [244, 8, 47, 130, 192, 59, 179, 44],
   cancel_match: [142, 136, 247, 45, 92, 112, 180, 83], delegate_match: [30, 116, 9, 69, 147, 61, 133, 238],
   report_result: [195, 187, 161, 107, 75, 154, 102, 183], expire_match: [147, 238, 215, 217, 165, 172, 145, 23],
-  settle: [175, 42, 185, 87, 144, 131, 102, 212], claim_forfeit: [42, 69, 137, 86, 190, 158, 173, 17], Match: [236, 63, 169, 38, 15, 56, 196, 162],
+  settle: [175, 42, 185, 87, 144, 131, 102, 212], claim_forfeit: [42, 69, 137, 86, 190, 158, 173, 17], claim_silence: [110, 242, 67, 137, 228, 77, 29, 91], Match: [236, 63, 169, 38, 15, 56, 196, 162],
   log_move: [194, 106, 64, 200, 245, 17, 106, 200], sync: [4, 219, 40, 164, 21, 157, 189, 88], create_ai_match: [170, 120, 124, 88, 236, 220, 206, 82], settle_ai: [88, 126, 47, 27, 250, 116, 237, 249],
 };
 export const AI_MAX = 1;   // SOL, must match the program's AI_MAX_STAKE
@@ -337,6 +337,11 @@ export async function expireMatch(id) {
 /** On the ER: the opponent left (one report, silent past the forfeit window). Anyone may call. */
 export async function claimForfeit(id) {
   const mk = me => ix('claim_forfeit', [[me, 1, 1], [matchPdas(id).game, 0, 1], [CFG.magicProgram, 0, 0], [CFG.magicContext, 0, 1]]);
+  return (await sendTxSession(er, id, [mk(session(id).publicKey)], 100_000)) || sendTx(er, [mk(walletKey())]);
+}
+/** On the ER: the opponent has sent nothing for 15 s mid-fight. The program awards the match to the live side. */
+export async function claimSilence(id) {
+  const mk = me => ix('claim_silence', [[me, 1, 1], [matchPdas(id).game, 0, 1], [CFG.magicProgram, 0, 0], [CFG.magicContext, 0, 1]]);
   return (await sendTxSession(er, id, [mk(session(id).publicKey)], 100_000)) || sendTx(er, [mk(walletKey())]);
 }
 export const FORFEIT_WINDOW = 180;   // seconds; must match the program

@@ -61,3 +61,6 @@ from this container, including confirmation polling).
 
 Note: the local stack (`mb-test-validator` 3.1.9 + `ephemeral-validator` 1.1.1) fails to
 finalize commits ("failed to deserialize VersionedTransaction"), so test on devnet.
+
+### PvP winner decided on-chain (v5)
+Head-to-head matches are now decided by the program itself from the rollup move log, the same way AI matches are (2 rounds wins). Each side's logged damage is capped at 40 per second of fight, so a client cannot forge a win. If one side sends no sync packet for 15 s, `claim_silence` (anyone may call it) awards the match to the live side. The old two-report path (`report_result` / `claim_forfeit` / `expire_match`) stays as a fallback.

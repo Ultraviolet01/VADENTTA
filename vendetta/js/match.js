@@ -40,6 +40,13 @@ export class Match {
     } else if (this.state === 'done' && this.t > (this.hold || 3.2) && !this.left) { this.left = true; g.leave(this.result); }
   }
 
+  /** The chain decided the match (or the opponent went silent): end it now, in that side's favour. */
+  forceEnd(p1Won) {
+    if (this.state === 'done') return;
+    const g = this.g, i = p1Won ? 0 : 1;
+    g.fighting = false; this.wins[i] = Math.max(this.wins[i], WINS_NEEDED); this.finish();
+  }
+
   endRound(how) {
     const g = this.g, [a, b] = g.fighters;
     this.state = 'over'; this.t = 0; g.fighting = false;

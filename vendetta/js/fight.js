@@ -245,6 +245,12 @@ game.leave = async (r) => {
       localStorage.setItem('vd.pending', JSON.stringify({ code: room.code, winner }));
       chainRes = await finishMatch(chain.codeToId(room.code), winner, say);
       if (chainRes.settleSig) q.set('tx', chainRes.settleSig);
+      // the chain's decision is final: if it differs from what this screen saw, follow the chain
+      const cw = chainRes.status === 'DECIDED' && chainRes.match ? chainRes.match.winner : 0;
+      if ((cw === 1 || cw === 2) && (cw === (host ? 1 : 2)) !== r.p1Won) {
+        r = { ...r, p1Won: !r.p1Won, winner: r.loser, loser: r.winner };
+        VD.toast('THE CHAIN DECIDED', 'The rollup\'s move log settled this match.', 'info', 6000);
+      }
       if (chainRes.status === 'DISPUTED' || chainRes.status === 'EXPIRED')
         VD.toast('STAKES REFUNDED', 'The two results did not match, so both stakes were returned.', 'info', 7000);
       sessionStorage.removeItem('vd.room'); localStorage.removeItem('vd.pending');
