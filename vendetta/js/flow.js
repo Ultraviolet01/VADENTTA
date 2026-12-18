@@ -273,19 +273,26 @@ if (page.startsWith('Stake_Screen')) {
         if (m && !m.delegated) { lockAmount(m.stakeSol); lock.textContent = 'LOCKED'; busy = true; waitForGuest(id); }
       }).catch(() => {});
     } else {
-      lock.disabled = true; st.textContent = 'Room ' + r.code + ' · waiting for the host to lock their stake…';
+      // The button stays usable: pressing it checks the chain right now and joins if the host's stake is there.
+      lock.disabled = false; st.textContent = 'Room ' + r.code + ' · checking for the host\'s stake…';
+      let found = false, misses = 0; window.__vdNoticeUntil = 0;
       (async () => {
         for (;;) {
-          const m = await chain.fetchMatch(id).catch(() => null);
+          let m = null, err = null;
+          try { m = await chain.fetchMatch(id); } catch (e) { err = e; }
           if (m && !m.delegated && m.statusName === 'OPEN') {
-            lockAmount(m.stakeSol); lock.disabled = false;
+            found = true; lockAmount(m.stakeSol); lock.disabled = false;
             const f = await chain.fighters(id).catch(() => ({}));
             setOpp(f.A, m.playerA);
-            st.textContent = 'Host locked ' + m.stakeSol + ' SOL · match it to enter';
+            st.textContent = 'Host locked ' + m.stakeSol + ' SOL · press LOCK STAKE to match it';
             return;
           }
           if (m && (m.joined || m.delegated)) { st.textContent = 'This room is already full.'; return; }
-          await sleep(2500);
+          misses++;
+          if (Date.now() > window.__vdNoticeUntil && !busy) st.textContent = err ? 'Can\'t reach Solana right now, retrying… (you can still press LOCK STAKE)'
+            : misses < 4 ? 'Room ' + r.code + ' · checking for the host\'s stake…'
+            : 'Room ' + r.code + ' · host\'s stake not on-chain yet. Check the code, or press LOCK STAKE to try now.';
+          await sleep(2000);
         }
       })();
     }
@@ -314,6 +321,10 @@ if (page.startsWith('Stake_Screen')) {
           VD.toast('STAKE LOCKED', `${amount} SOL is in escrow. <a href="${chain.explorer(sig)}" target="_blank" style="color:#f5c84b">View transaction</a>`, 'ok', 6000);
           waitForGuest(id);
         } else {
+          const cur = await chain.fetchMatch(id).catch(() => undefined);
+          if (cur === null) { busy = false; window.__vdNoticeUntil = Date.now() + 8000; st.className = 'st'; st.textContent = 'Room ' + r.code + ' has no locked stake yet. Ask the host to lock theirs (or check the code).'; return; }
+          if (cur && (cur.joined || cur.delegated)) { busy = false; st.textContent = 'This room is already full.'; return; }
+          if (cur && cur.stakeSol) lockAmount(cur.stakeSol);
           st.textContent = 'Approve the stake in your wallet…';
           const sig = await chain.joinMatch(id, me);
           const f = await chain.fighters(id).catch(() => ({}));
