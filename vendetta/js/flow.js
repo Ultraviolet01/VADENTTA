@@ -112,6 +112,26 @@ if (page.startsWith('Stake_Screen')) {
   youLine.textContent = 'YOU · NOT CONNECTED';
   document.querySelectorAll('#amt button').forEach(b => b.addEventListener('click', () => { amount = +b.textContent; }));
 
+  // Custom stake (friend / online): any amount from 0.01 SOL up, limited only by your balance.
+  let customIn = null;
+  if (mode !== 'ai') {
+    customIn = document.createElement('input');
+    customIn.id = 'customStake'; customIn.type = 'number'; customIn.min = '0.01'; customIn.step = 'any'; customIn.inputMode = 'decimal';
+    customIn.placeholder = 'CUSTOM SOL';
+    customIn.style.cssText = 'margin-top:8px;width:100%;box-sizing:border-box;background:#1d1813;color:#f1e6d0;border:1.5px solid #5a4126;padding:9px 12px;font:700 17px Rajdhani,sans-serif;letter-spacing:.08em;text-align:center;outline:none';
+    customIn.onfocus = () => customIn.style.borderColor = '#f5c84b'; customIn.onblur = () => { if (!customIn.value) customIn.style.borderColor = '#5a4126'; };
+    $('#amt').insertAdjacentElement('afterend', customIn);
+    customIn.addEventListener('input', () => {
+      const v = parseFloat(customIn.value);
+      document.querySelectorAll('#amt button').forEach(x => x.classList.remove('on'));
+      customIn.style.borderColor = '#f5c84b';
+      if (!(v >= .01)) { $('#win').textContent = 'MINIMUM STAKE 0.01 SOL'; amount = NaN; return; }
+      amount = Math.round(v * 1e6) / 1e6;
+      $('#each').textContent = amount + ' SOL'; $('#win').textContent = 'WINNER TAKES ' + +(amount * 2).toFixed(6) + ' SOL';
+    });
+    document.querySelectorAll('#amt button').forEach(b => b.addEventListener('click', () => { customIn.value = ''; customIn.style.borderColor = '#5a4126'; }));
+  }
+
   const showWallet = ({ pk, bal }) => {
     chip.textContent = chain.short(pk) + ' · ' + bal.toFixed(2) + ' SOL'; chip.style.borderColor = '#6fd18b';
     youLine.textContent = 'YOU · ' + chain.short(pk);
@@ -138,6 +158,7 @@ if (page.startsWith('Stake_Screen')) {
   const lockAmount = sol => {
     amount = sol;
     document.querySelectorAll('#amt button').forEach(b => { b.classList.toggle('on', +b.textContent === sol); b.disabled = true; });
+    if (customIn) { customIn.disabled = true; customIn.value = [.05, .1, .25, .5].includes(sol) ? '' : sol; }
     $('#each').textContent = sol + ' SOL'; $('#win').textContent = 'WINNER TAKES ' + +(sol * 2).toFixed(3) + ' SOL';
   };
 
@@ -251,7 +272,8 @@ if (page.startsWith('Stake_Screen')) {
       try {
         await ensureWallet();
         const sol = await chain.balance();
-        if (sol < amount + .01) { busy = false; return window.stakeError('funds'); }
+        if (!(amount >= .01)) { busy = false; VD.toast('STAKE TOO LOW', 'Minimum stake is 0.01 SOL.', 'err'); return window.stakeError('failed'); }
+        if (sol < amount + .02) { busy = false; return window.stakeError('funds'); }
         lockAmount(amount);
         st.textContent = 'Looking for an open match at ' + amount + ' SOL…';
         if (await tryJoin(chain.walletKey())) return;
@@ -321,7 +343,8 @@ if (page.startsWith('Stake_Screen')) {
       try {
         await ensureWallet();
         const sol = await chain.balance();
-        if (sol < amount + .01) { busy = false; return window.stakeError('funds'); }
+        if (!(amount >= .01)) { busy = false; VD.toast('STAKE TOO LOW', 'Minimum stake is 0.01 SOL.', 'err'); return window.stakeError('failed'); }
+        if (sol < amount + .02) { busy = false; return window.stakeError('funds'); }
         if (r.role === 'host') {
           st.textContent = 'Approve the stake in your wallet…';
           const sig = await chain.createMatch(id, amount, me);

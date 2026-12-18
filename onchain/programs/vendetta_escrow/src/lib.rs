@@ -18,7 +18,7 @@ declare_id!("9YBq4y5hFYWLPG3vJXuLYkDbdAo5ziomfF7w36sd18F7");
 pub const MATCH_SEED: &[u8] = b"match";
 pub const VAULT_SEED: &[u8] = b"vault";
 pub const MIN_STAKE: u64 = 10_000_000; // 0.01 SOL
-pub const MAX_STAKE: u64 = 5_000_000_000; // 5 SOL
+pub const MAX_STAKE: u64 = 1_000_000_000_000_000; // 1,000,000 SOL: effectively no cap, bounded by the wallet balance
 pub const JOIN_WINDOW: i64 = 60 * 30; // A can cancel if nobody joins within 30 min
 pub const FIGHT_WINDOW: i64 = 60 * 30; // after this, a match nobody reported can be refunded
 pub const FORFEIT_WINDOW: i64 = 60 * 3; // after the first report, the silent player has this long
