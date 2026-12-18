@@ -118,7 +118,7 @@ if (page.startsWith('Stake_Screen')) {
     customIn = document.createElement('input');
     customIn.id = 'customStake'; customIn.type = 'number'; customIn.min = '0.01'; customIn.step = 'any'; customIn.inputMode = 'decimal';
     customIn.placeholder = 'CUSTOM SOL';
-    customIn.style.cssText = 'margin-top:8px;width:100%;box-sizing:border-box;background:#1d1813;color:#f1e6d0;border:1.5px solid #5a4126;padding:9px 12px;font:700 17px Rajdhani,sans-serif;letter-spacing:.08em;text-align:center;outline:none';
+    customIn.style.cssText = 'margin:8px auto 0;display:block;width:150px;box-sizing:border-box;background:#1d1813;color:#f1e6d0;border:1.5px solid #5a4126;padding:9px 12px;font:700 17px Rajdhani,sans-serif;letter-spacing:.08em;text-align:center;outline:none';
     customIn.onfocus = () => customIn.style.borderColor = '#f5c84b'; customIn.onblur = () => { if (!customIn.value) customIn.style.borderColor = '#5a4126'; };
     $('#amt').insertAdjacentElement('afterend', customIn);
     customIn.addEventListener('input', () => {
