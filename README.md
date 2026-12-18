@@ -1,6 +1,6 @@
 # VENDETTA — Blood & Stakes
 
-An 3D fighting game that runs in the browser. Two players lock SOL in an on-chain escrow, fight live on a **MagicBlock Ephemeral Rollup**, and the winner takes the pot. Fighting the house AI works two ways: free practice, or stake up to 1 SOL (win 1.5x, lose half back).
+An 3D fighting game that runs in the browser. Two players lock SOL in an on-chain escrow, fight live on a **MagicBlock Ephemeral Rollup**, and the winner takes the pot. Fighting the house AI works two ways: free practice, or stake up to 1 SOL (win 1.5x, lose half back). Head-to-head stakes have no preset cap beyond your wallet balance (custom amount, at least 0.01 SOL).
 
 Built for the **MagicBlock "Solana Blitz v11" hackathon** (deadline December 22, 2026).
 
@@ -13,10 +13,10 @@ Built for the **MagicBlock "Solana Blitz v11" hackathon** (deadline December 22,
 | Mode | Stake | How it settles |
 |---|---|---|
 | Fight the AI | Free, or up to 1 SOL against the house | Staked: the rollup decides the win from the move log, a referee pays 1.5x. A loss returns half. |
-| Challenge a friend | Equal stakes, room code | Both players report the result; the winner takes the pot. |
-| Find a match | Equal stakes, open queue | Same escrow as a friend match. |
+| Challenge a friend | Equal stakes (0.05 / 0.1 / 0.25 / 0.5 SOL, or any custom amount from 0.01 SOL), room code | The program decides the winner from the rollup move log and pays the pot. |
+| Find a match | Equal stakes, open queue, timed rounds | Same escrow and same on-chain decision as a friend match. |
 
-Staked fights stream **every swing, hit, block, power and heal** to the rollup as its own zero-fee transaction (signed by a throwaway per-match session key, so no wallet pop-ups mid-fight). The program on the rollup tracks HP and rounds itself. Free fights do not touch the chain.
+Staked fights stream **every swing, hit, block, power and heal** to the rollup as its own zero-fee transaction (signed by a throwaway per-match session key, so no wallet pop-ups mid-fight: **one wallet signature per match, the stake**, and delegation, moves, result and payout are all signed by the session key). The program on the rollup tracks HP and rounds itself. Free fights do not touch the chain.
 
 ### Fighters
 | Fighter | Style | Powers (N / Z) |
@@ -26,8 +26,8 @@ Staked fights stream **every swing, hit, block, power and heal** to the rollup a
 | Siren — water guardian, spear | Zoner | Healing Wave / Water Shield |
 
 ### Extra mechanics
-- **Last Breath** (F): once per match, under 30 HP, one invulnerable lunge.
-- **Seal the Vendetta** (F after an untouched win): a finishing flourish that upgrades the card.
+- **Last Breath** (H, F also works): once per match, under 30 HP, one invulnerable lunge.
+- **Seal the Vendetta** (H after an untouched win): a finishing flourish that upgrades the card.
 - **Grudge record** per opponent and a win streak.
 - **Fight Cards** (optional): a shareable card image after every win. Mint it as a **Metaplex Core** asset with its traits (rarity, fighter, opponent, stake, rounds, untouched, sealed, Last Breath, settlement tx) stored on-chain.
 
@@ -39,7 +39,15 @@ Staked fights stream **every swing, hit, block, power and heal** to the rollup a
 | Legendary | Seal the Vendetta after an UNTOUCHED win |
 
 ### Controls
-A/D walk · Space dash roll · L block · J light · U combo · I thrust/cross · K kick · O heavy · N/Z powers · H Last Breath / Seal. Best of 3 rounds. Full list in the in-game **How to Play** page.
+A/D walk · Space dash roll · L block · J light · U combo · I thrust/cross · K kick · O heavy · N/Z powers · H Last Breath / Seal · M mute · Esc / P pause (AI fights only). Best of 3 rounds. A gamepad (standard layout) also works in menus and fights. The in-game **How to Play** page is a 6-slide walkthrough.
+
+### Play and interface notes
+- The game runs inside a shell page (`/play`) so full screen survives moving between screens (hold Esc to leave full screen). Menu music is owned by the shell and plays straight through screen changes.
+- **AI difficulty** (free fights): Easy / Normal / Hard on the fighter-select screen; staked fights always use Normal. Measured bot-vs-bot, Hard beats Normal about 11 of 12 and Easy loses almost every game.
+- **Pause** in AI fights (Esc / P): resume, quit, and sound / music sliders.
+- **Wallet chip**: click it to copy the address or disconnect. Staking needs a connected wallet; free play never does.
+- **Performance**: render cost is capped and adapts down within about a second if frames run slow, and effect shaders are warmed up before the fight starts.
+- **Friend rooms**: the host creates a room and goes straight to fighter select; the room code (with a copy button) is for the friend to enter.
 
 ## On-chain addresses (devnet)
 
@@ -147,7 +155,7 @@ Also in the system: `/api/card` serves the metadata for optional Fight Card mint
 | Path | Contents |
 |---|---|
 | `vendetta/` | The game: HTML screens, `js/` (combat, AI, rendering, chain, live rollup stream), sounds, card art, Vercel API functions |
-| `onchain/` | Anchor program `vendetta_escrow`, IDL and tests (including `tests/verify_match.mjs`). See [onchain/README.md](onchain/README.md) for instructions and build notes |
+| `onchain/` | Anchor program `vendetta_escrow` (PvP stake cap 1,000,000 SOL, AI stake cap 1 SOL), IDL and tests (including `tests/verify_match.mjs`). See [onchain/README.md](onchain/README.md) for instructions and build notes |
 | `docs/` | MagicBlock reference notes, UX audit |
 | `media/` | Gameplay clips |
 
@@ -168,7 +176,10 @@ REFEREE_KEY_FILE=referee.json REFEREE_JS=../vendetta/api/referee.js node tests/a
 
 ## Trust model and limits
 - **AI matches:** the rollup program decides the winner from the logged moves, and the referee only approves it if the fight looks real (minimum rounds, damage and move counts). A rejected win is paid as a loss.
-- **PvP matches:** the fight runs client-side and the result is the two players' agreement. A lying player can only force a refund, never take the pot. Leaving mid-fight forfeits your stake.
+- **PvP matches (friend and matchmaking):** the program decides the winner itself from the rollup move log, exactly like AI matches (first to 2 rounds). No result reports are needed, so there is nothing to lie about. Each side's logged damage is capped at 40 per second of fight, so a client cannot forge a win by spamming hits.
+- **Disconnects and leaving:** if a side sends no sync packet for 15 seconds mid-fight, `claim_silence` (anyone may call it) awards the match to the live side, which takes the pot. A dropped connection, a closed tab and a switched-away tab all look the same to the program, and the player who goes silent loses their stake. There is no reconnect window by design: it would let a losing player stall or dodge a loss. In AI matches, leaving counts as a loss (half back).
+- **Fallback path:** the older two-report flow (`report_result`, `claim_forfeit` after 3 minutes, `expire_match` refund after 30 minutes) still exists. The client only uses it if the move log has not decided the match within about 12 seconds. Reports are signed by the match's session key as well.
+- **Known limit:** the chain trusts each attacker's own client for the hits it logs, bounded by the damage-rate cap. A modified client could still log up to the cap. If the two clients' simulations drift apart, the chain's decision wins and the result screen follows it.
 - Devnet only. The program is a hackathon build and has not been audited.
 - This uses the public MagicBlock rollup.
 
